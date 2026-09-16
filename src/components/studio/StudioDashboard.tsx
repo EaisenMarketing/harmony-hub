@@ -51,12 +51,13 @@ export const StudioDashboard = ({ account }: { account: TeacherAccount }) => {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-foreground truncate">{account.studio_name}</h2>
-            <p className="text-xs text-muted-foreground">
-              Plan {plan.label} · ${plan.price}/mes ·{' '}
-              <Badge variant="secondary" className="align-middle">
+            <div className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+              <span>Plan {plan.label} · ${plan.price}/mes</span>
+              <Badge variant="secondary">
                 {TEACHER_STATUS_LABEL[account.status] ?? account.status}
               </Badge>
-            </p>
+            </div>
+
           </div>
           <TrendingUp className="w-5 h-5 text-primary shrink-0" />
         </div>
