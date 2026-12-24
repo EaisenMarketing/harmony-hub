@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, Music, XCircle, Send, Guitar, Piano, Drum } from 'lucide-react';
+import { Clock, Music, XCircle, Send } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,21 +15,16 @@ import {
 import { useRequestInstructor, InstructorProfile } from '@/hooks/useInstructorData';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
+import { INSTRUMENTS, type InstrumentId } from '@/lib/instruments';
 
 interface Props {
   profile: InstructorProfile | null | undefined;
 }
 
-const instrumentOptions = [
-  { value: 'guitar', label: 'Guitarra', icon: Guitar },
-  { value: 'piano', label: 'Piano', icon: Piano },
-  { value: 'drums', label: 'Batería', icon: Drum },
-];
-
 export const InstructorPendingApproval = ({ profile }: Props) => {
   const requestInstructor = useRequestInstructor();
   const [formData, setFormData] = useState({
-    instrument: '' as 'guitar' | 'piano' | 'drums' | '',
+    instrument: '' as InstrumentId | '',
     bio: '',
     specialization: '',
     years_experience: '',
@@ -129,13 +124,8 @@ export const InstructorPendingApproval = ({ profile }: Props) => {
                   <SelectValue placeholder="Selecciona un instrumento" />
                 </SelectTrigger>
                 <SelectContent>
-                  {instrumentOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      <div className="flex items-center gap-2">
-                        <option.icon className="w-4 h-4" />
-                        {option.label}
-                      </div>
-                    </SelectItem>
+                  {INSTRUMENTS.map((i) => (
+                    <SelectItem key={i.id} value={i.id}>{i.emoji} {i.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

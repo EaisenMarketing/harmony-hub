@@ -16,6 +16,7 @@ import { useInstructorProfile } from '@/hooks/useInstructorData';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import type { NavItem } from '@/components/shell/nav';
+import { instrumentLabel } from '@/lib/instruments';
 
 export const instructorNav: NavItem[] = [
   { name: 'Inicio', href: '/instructor', icon: LayoutDashboard },
@@ -25,12 +26,6 @@ export const instructorNav: NavItem[] = [
   { name: 'Prácticas', href: '/instructor/practicas', icon: Mic },
   { name: 'Consultas', href: '/instructor/consultas', icon: MessageCircleQuestion },
 ];
-
-const instrumentLabels: Record<string, string> = {
-  guitar: 'Guitarra',
-  piano: 'Piano',
-  drums: 'Batería',
-};
 
 export const InstructorSidebar = () => {
   const location = useLocation();
@@ -56,7 +51,7 @@ export const InstructorSidebar = () => {
           <div>
             <span className="font-bold text-lg text-white">Instructor</span>
             <p className="text-xs text-white/60">
-              {instrumentLabels[profile?.instrument || 'guitar']}
+              {instrumentLabel(profile?.instrument)}
             </p>
           </div>
         </Link>

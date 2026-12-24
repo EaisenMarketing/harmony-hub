@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Users, CheckCircle, XCircle, Clock, Music, Guitar, Piano, Drum } from 'lucide-react';
+import { Users, CheckCircle, XCircle, Clock, Music } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,18 +25,7 @@ import { useAllInstructors, useUpdateInstructorStatus, InstructorProfile } from 
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
-
-const instrumentIcons: Record<string, React.ReactNode> = {
-  guitar: <Guitar className="w-4 h-4" />,
-  piano: <Piano className="w-4 h-4" />,
-  drums: <Drum className="w-4 h-4" />,
-};
-
-const instrumentLabels: Record<string, string> = {
-  guitar: 'Guitarra',
-  piano: 'Piano',
-  drums: 'Batería',
-};
+import { INSTRUMENT_EMOJI, instrumentLabel } from '@/lib/instruments';
 
 const statusColors: Record<string, string> = {
   pending: 'bg-amber-500/20 text-amber-600',
@@ -114,8 +103,8 @@ export const InstructorsManagement = () => {
       </TableCell>
       <TableCell>
         <Badge variant="secondary" className="gap-1">
-          {instrumentIcons[instructor.instrument]}
-          {instrumentLabels[instructor.instrument]}
+          {INSTRUMENT_EMOJI[instructor.instrument]}
+          {instrumentLabel(instructor.instrument)}
         </Badge>
       </TableCell>
       <TableCell>
@@ -304,7 +293,7 @@ export const InstructorsManagement = () => {
               {confirmAction === 'approve' && (
                 <>
                   ¿Estás seguro de aprobar a <strong>{selectedInstructor?.profile?.full_name}</strong> como 
-                  instructor de <strong>{instrumentLabels[selectedInstructor?.instrument || '']}</strong>?
+                  instructor de <strong>{instrumentLabel(selectedInstructor?.instrument)}</strong>?
                   Esto le dará acceso al panel de instructor.
                 </>
               )}

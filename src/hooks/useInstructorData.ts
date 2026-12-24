@@ -1,12 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import type { InstrumentId } from '@/lib/instruments';
 
 // Types
 export interface InstructorProfile {
   id: string;
   user_id: string;
-  instrument: 'guitar' | 'piano' | 'drums';
+  instrument: InstrumentId;
   status: 'pending' | 'approved' | 'rejected' | 'suspended';
   bio: string | null;
   specialization: string | null;
@@ -402,7 +403,7 @@ export const useRequestInstructor = () => {
       specialization,
       years_experience,
     }: {
-      instrument: 'guitar' | 'piano' | 'drums';
+      instrument: InstrumentId;
       bio?: string;
       specialization?: string;
       years_experience?: number;

@@ -10,18 +10,13 @@ import { useCreateInstructorCourse, useUpdateInstructorCourse, type InstructorCo
 import { useInstructorProfile } from '@/hooks/useInstructorData';
 import { useToast } from '@/hooks/use-toast';
 import { ImageUploader } from '@/components/admin/ImageUploader';
+import { INSTRUMENT_EMOJI, instrumentLabel } from '@/lib/instruments';
 
 interface InstructorCourseFormProps {
   open: boolean;
   onClose: () => void;
   course?: InstructorCourse | null;
 }
-
-const instrumentLabels: Record<string, string> = {
-  guitar: '🎸 Guitarra',
-  piano: '🎹 Piano',
-  drums: '🥁 Batería',
-};
 
 const levels = [
   { value: 'beginner', label: 'Principiante' },
@@ -106,7 +101,7 @@ export const InstructorCourseForm = ({ open, onClose, course }: InstructorCourse
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={`Curso de ${instrumentLabels[profile?.instrument || 'guitar']?.replace(/[🎸🎹🥁🪕]\s/, '')}`}
+              placeholder={`Curso de ${instrumentLabel(profile?.instrument)}`}
               required
             />
           </div>
@@ -125,7 +120,7 @@ export const InstructorCourseForm = ({ open, onClose, course }: InstructorCourse
           <div className="space-y-2">
             <Label>Instrumento</Label>
             <div className="p-3 bg-muted/50 rounded-lg text-sm">
-              {instrumentLabels[profile?.instrument || 'guitar']}
+              {INSTRUMENT_EMOJI[profile?.instrument ?? '']} {instrumentLabel(profile?.instrument)}
               <span className="text-muted-foreground ml-2">(asignado automáticamente)</span>
             </div>
           </div>

@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, CheckCircle2, XCircle, Eye, Mail, Phone, Video, Clock, Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { instrumentLabel } from '@/lib/instruments';
 
 interface Application {
   id: string;
@@ -137,7 +138,7 @@ export const InstructorApplicationsManagement = () => {
                     <CardDescription className="flex items-center gap-3 flex-wrap mt-1">
                       <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{app.email}</span>
                       <span>•</span>
-                      <span>{app.instrument}</span>
+                      <span>{instrumentLabel(app.instrument)}</span>
                       <span>•</span>
                       <span>{app.years_experience} años</span>
                     </CardDescription>

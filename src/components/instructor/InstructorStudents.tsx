@@ -14,6 +14,7 @@ import { useMyStudents, useInstructorProfile } from '@/hooks/useInstructorData';
 import { StudentBriefingModal } from './StudentBriefingModal';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { instrumentLabel } from '@/lib/instruments';
 
 const planColors: Record<string, string> = {
   basic: 'bg-muted text-muted-foreground',
@@ -31,12 +32,6 @@ const statusLabels: Record<string, string> = {
   active: 'Activo',
   inactive: 'Inactivo',
   completed: 'Completado',
-};
-
-const instrumentLabels: Record<string, string> = {
-  guitar: 'Guitarra',
-  piano: 'Piano',
-  drums: 'Batería',
 };
 
 export const InstructorStudents = () => {
@@ -89,7 +84,7 @@ export const InstructorStudents = () => {
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
             <Users className="w-5 h-5 text-primary" />
-            Mis Alumnos de {instrumentLabels[profile?.instrument || 'guitar']}
+            Mis Alumnos de {instrumentLabel(profile?.instrument)}
           </CardTitle>
         </CardHeader>
         <CardContent>

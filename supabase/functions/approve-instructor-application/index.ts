@@ -6,6 +6,9 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Los mismos ids de src/lib/instruments.ts.
+const INSTRUMENTS = ['guitar', 'electric_guitar', 'bass', 'drums', 'piano', 'trumpet'];
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
@@ -57,6 +60,12 @@ serve(async (req) => {
       });
     }
 
+    if (!INSTRUMENTS.includes(app.instrument)) {
+      return new Response(JSON.stringify({ error: `Instrumento no reconocido: ${app.instrument}` }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Generate temp password
     const tempPassword = `Acorde${Math.random().toString(36).slice(2, 10)}!`;
 
@@ -78,41 +87,30 @@ serve(async (req) => {
       userId = created.user.id;
     }
 
-    // Assign instructor role (idempotent)
-    await admin.from('user_roles').upsert(
+    // Cada paso se comprueba: la solicitud solo queda aprobada si el maestro ya puede entrar.
+    const now = new Date().toISOString();
+    const { error: profileErr } = await admin.from('instructor_profiles').upsert({
+      user_id: userId,
+      instrument: app.instrument,
+      status: 'approved',
+      years_experience: app.years_experience,
+      bio: app.bio,
+      approved_by: userData.user.id,
+      approved_at: now,
+    }, { onConflict: 'user_id' });
+    if (profileErr) throw new Error(`No se pudo crear el perfil del maestro: ${profileErr.message}`);
+
+    const { error: roleErr } = await admin.from('user_roles').upsert(
       { user_id: userId, role: 'instructor' },
       { onConflict: 'user_id,role' }
     );
+    if (roleErr) throw new Error(`No se pudo dar el permiso de maestro: ${roleErr.message}`);
 
-    // Create instructor_profile if not present
-    const { data: existingProfile } = await admin
-      .from('instructor_profiles')
-      .select('id')
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    if (!existingProfile) {
-      const instrumentValue = ['guitar', 'piano', 'drums', 'banjo'].includes(app.instrument)
-        ? app.instrument
-        : 'guitar';
-      await admin.from('instructor_profiles').insert({
-        user_id: userId,
-        instrument: instrumentValue,
-        years_experience: app.years_experience,
-        bio: app.bio,
-        is_active: true,
-      });
-    }
-
-    // Mark application approved
-    await admin
+    const { error: statusErr } = await admin
       .from('instructor_applications')
-      .update({
-        status: 'approved',
-        reviewed_at: new Date().toISOString(),
-        reviewed_by: userData.user.id,
-      })
+      .update({ status: 'approved', reviewed_at: now, reviewed_by: userData.user.id })
       .eq('id', applicationId);
+    if (statusErr) throw new Error(`No se pudo marcar la solicitud: ${statusErr.message}`);
 
     return new Response(
       JSON.stringify({
