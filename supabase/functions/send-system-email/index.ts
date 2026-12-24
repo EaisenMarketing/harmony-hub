@@ -11,6 +11,7 @@ type TemplateKey =
   | "class_registered"
   | "practice_submitted"
   | "practice_reviewed"
+  | "certificate_issued"
   | "admin_alert";
 
 async function adminEmails(db: ReturnType<typeof adminClient>): Promise<string[]> {
@@ -164,6 +165,25 @@ serve(async (req) => {
           ctaUrl: `${appUrl()}/portal/calendario`,
         });
         idempotencyKey = `class-reg-${user.id}-${data.classId}`;
+        break;
+      }
+      case "certificate_issued": {
+        const { data: cert } = await db.from("certificates").select("id, course_title")
+          .eq("id", String(data.certificateId ?? "")).eq("user_id", user.id).maybeSingle();
+        if (!cert) return json({ error: "Sin certificado" }, 400);
+
+        subject = `Terminaste ${cert.course_title}: tu certificado está listo`;
+        html = emailLayout({
+          heading: "Tu certificado está listo",
+          intro: name && !name.includes("@") ? `Felicidades, ${name}.` : "Felicidades.",
+          paragraphs: [
+            `Completaste todas las lecciones de ${cert.course_title}.`,
+            "Confirma cómo se escribe tu nombre y descárgalo en PDF, o comparte su enlace.",
+          ],
+          ctaLabel: "Ver mi certificado",
+          ctaUrl: `${portal}/certificados`,
+        });
+        idempotencyKey = `certificate-${cert.id}`;
         break;
       }
       // Práctica enviada: avisa a quien puede responderla. Solo la pide su propio alumno.

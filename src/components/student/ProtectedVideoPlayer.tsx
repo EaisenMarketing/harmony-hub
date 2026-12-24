@@ -46,6 +46,9 @@ export const ProtectedVideoPlayer = ({
   const [showControls, setShowControls] = useState(true);
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
   const [urlError, setUrlError] = useState<string | null>(null);
+  // Se retoma una sola vez al abrir y se avisa una sola vez al terminar: guardar el avance no mueve el video.
+  const resumedRef = useRef(false);
+  const completedRef = useRef(false);
   const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
   const hasAccess = !isLocked || planHierarchy[currentPlan] >= planHierarchy[requiredPlan];
@@ -81,6 +84,17 @@ export const ProtectedVideoPlayer = ({
   }, [videoUrl, lessonId, hasAccess, needsSignedUrl]);
 
 
+  useEffect(() => {
+    resumedRef.current = false;
+    completedRef.current = false;
+  }, [videoUrl, lessonId]);
+
+  const complete = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    onComplete?.();
+  }, [onComplete]);
+
   // Handle seek to time from notes
   useEffect(() => {
     if (seekToTime !== null && seekToTime !== undefined && videoRef.current && hasAccess) {
@@ -93,7 +107,8 @@ export const ProtectedVideoPlayer = ({
   }, [seekToTime, hasAccess, isPlaying]);
 
   useEffect(() => {
-    if (videoRef.current && initialProgress > 0 && duration > 0) {
+    if (videoRef.current && !resumedRef.current && initialProgress > 0 && initialProgress < 90 && duration > 0) {
+      resumedRef.current = true;
       videoRef.current.currentTime = (initialProgress / 100) * duration;
     }
   }, [initialProgress, duration]);
@@ -111,11 +126,9 @@ export const ProtectedVideoPlayer = ({
       onProgress?.(percent);
 
       // Mark as complete at 90%
-      if (percent >= 90) {
-        onComplete?.();
-      }
+      if (percent >= 90) complete();
     }
-  }, [onProgress, onComplete, onTimeUpdate]);
+  }, [onProgress, complete, onTimeUpdate]);
 
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
@@ -242,11 +255,14 @@ export const ProtectedVideoPlayer = ({
         className="w-full h-full object-contain"
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
-        onPlay={() => setIsPlaying(true)}
+        onPlay={() => {
+          resumedRef.current = true;
+          setIsPlaying(true);
+        }}
         onPause={() => setIsPlaying(false)}
         onEnded={() => {
           setIsPlaying(false);
-          onComplete?.();
+          complete();
         }}
         onClick={togglePlay}
       />

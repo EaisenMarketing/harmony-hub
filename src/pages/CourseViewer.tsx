@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, StickyNote, ChevronDown, ChevronUp, Lock } from 'lucide-react';
+import { ArrowLeft, BookOpen, StickyNote, ChevronDown, ChevronUp, Lock, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserInstrument } from '@/hooks/useUserInstrument';
@@ -14,10 +14,13 @@ import {
   useCourseDetails, 
   useCourseContent, 
   useUserProgress, 
-  useUserProfile,
   useUpdateLessonProgress 
 } from '@/hooks/useCourseViewer';
 import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useMyCertificates } from '@/hooks/useCertificates';
+import { sendSystemEmail } from '@/lib/system-email';
 import { cn } from '@/lib/utils';
 
 const CourseViewer = () => {
@@ -29,10 +32,12 @@ const CourseViewer = () => {
   const { data: course, isLoading: courseLoading } = useCourseDetails(courseId);
   const { data: modules = [], isLoading: contentLoading } = useCourseContent(courseId);
   const { data: userProgress } = useUserProgress(courseId);
-  const { data: userProfile } = useUserProfile();
   const { data: userIns, isLoading: insLoading } = useUserInstrument();
   const { data: isAdmin } = useIsAdmin();
   const updateProgress = useUpdateLessonProgress();
+  const queryClient = useQueryClient();
+  const { data: certificates } = useMyCertificates();
+  const hasCertificate = !!certificates?.some((c) => c.course_id === courseId);
 
   // Get all lessons in order
   const allLessons = useMemo(() => {
@@ -99,36 +104,24 @@ const CourseViewer = () => {
   };
 
   const handleComplete = () => {
-    if (selectedLessonId) {
-      updateProgress.mutate({
-        lessonId: selectedLessonId,
-        progressPercent: 100,
-        completed: true,
-      });
-      toast({
-        title: '¡Lección completada! 🎉',
-        description: 'Tu progreso ha sido guardado.',
-      });
-    }
+    if (!selectedLessonId || userProgress?.completedLessons.includes(selectedLessonId)) return;
+    updateProgress.mutate({ lessonId: selectedLessonId, progressPercent: 100, completed: true }, {
+      onSuccess: async () => {
+        // La base de datos entrega el certificado al completar la última lección.
+        const { data: cert } = await supabase.from('certificates').select('id').eq('user_id', user!.id).eq('course_id', courseId!).maybeSingle();
+        queryClient.invalidateQueries({ queryKey: ['my-certificates'] });
+        if (cert && !hasCertificate) {
+          sendSystemEmail('certificate_issued', { certificateId: cert.id });
+          toast({ title: 'Terminaste el curso', description: 'Tu certificado ya te espera.' });
+        } else {
+          toast({ title: 'Lección completada', description: 'Tu avance quedó guardado.' });
+        }
+      },
+      onError: () => toast({ title: 'No se pudo guardar tu avance', description: 'Revisa tu conexión y márcala de nuevo.', variant: 'destructive' }),
+    });
   };
 
   const selectedLesson = allLessons.find(l => l.id === selectedLessonId);
-  const userPlan = userProfile?.plan || 'basic';
-  const userInstrument = userProfile?.preferredInstrument || null;
-  
-  // Check access based on plan and instrument
-  const planHierarchy: Record<string, number> = { basic: 1, standard: 2, pro: 3 };
-  const hasFullAccess = planHierarchy[userPlan] >= planHierarchy['pro'];
-  const hasStandardAccess = planHierarchy[userPlan] >= planHierarchy['standard'];
-  
-  // Standard users can only access their preferred instrument
-  const hasInstrumentAccess = hasFullAccess || 
-    (hasStandardAccess && course?.instrument === userInstrument) ||
-    userPlan === 'basic'; // Basic users are limited by lesson count, not instrument
-  
-  const isLocked = !isAdmin && selectedLesson && !selectedLesson.is_free_preview && 
-    (!hasInstrumentAccess || (userPlan === 'basic'));
-
   if (authLoading || courseLoading || contentLoading || insLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -231,9 +224,9 @@ const CourseViewer = () => {
             <ProtectedVideoPlayer
               videoUrl={selectedLesson.video_url}
               lessonId={selectedLesson.id}
-              isLocked={!!isLocked}
+              isLocked={false}
               requiredPlan={course.required_plan || 'basic'}
-              currentPlan={userPlan}
+              currentPlan=""
               onProgress={handleProgress}
               onComplete={handleComplete}
               onTimeUpdate={handleTimeUpdate}
@@ -265,6 +258,18 @@ const CourseViewer = () => {
                       {selectedLesson.description}
                     </p>
                   )}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {userProgress?.completedLessons.includes(selectedLesson.id) ? (
+                      <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <CheckCircle2 className="w-5 h-5 text-primary" /> Lección terminada
+                      </p>
+                    ) : (
+                      <Button size="sm" onClick={handleComplete} disabled={updateProgress.isPending}>Marcar como terminada</Button>
+                    )}
+                    {hasCertificate && (
+                      <Button size="sm" variant="outline" onClick={() => navigate('/portal/certificados')}>Ver mi certificado</Button>
+                    )}
+                  </div>
                 </div>
                 <Button
                   variant={showNotesPanel ? "default" : "outline"}
@@ -305,9 +310,6 @@ const CourseViewer = () => {
         modules={modules}
         currentLessonId={selectedLessonId || ''}
         completedLessons={userProgress?.completedLessons || []}
-        userPlan={userPlan}
-        userInstrument={userInstrument}
-        courseInstrument={course.instrument}
         onSelectLesson={handleSelectLesson}
       />
     </div>

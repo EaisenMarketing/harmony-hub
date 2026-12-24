@@ -1,186 +1,85 @@
-import { Award, Download, Share2, Calendar, BookOpen, Lock } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { toast } from '@/hooks/use-toast';
 import { useStudentCourses } from '@/hooks/useStudentData';
-import { useUserPlan } from '@/hooks/useCourseViewer';
-import { hasAccessToFeature, FEATURE_ACCESS, PLAN_LABELS } from '@/lib/plans';
-const instrumentLabels: Record<string, string> = {
-  guitar: 'Guitarra',
-  piano: 'Piano',
-  drums: 'Batería',
+import { useConfirmCertificateName, useMyCertificates, type Certificate } from '@/hooks/useCertificates';
+import { CertificateView } from '@/components/certificates/CertificateView';
+
+/** El nombre se confirma una sola vez, antes de ver y descargar el certificado. */
+const ConfirmName = ({ cert }: { cert: Certificate }) => {
+  const [name, setName] = useState(cert.student_name);
+  const confirm = useConfirmCertificateName();
+  const field = `nombre-${cert.id}`;
+  return (
+    <form className="space-y-3 max-w-md" onSubmit={(e) => {
+      e.preventDefault();
+      confirm.mutate({ id: cert.id, name }, {
+        onError: (err) => toast({ title: 'No se pudo guardar', description: err.message, variant: 'destructive' }),
+      });
+    }}>
+      <Label htmlFor={field}>¿Cómo se escribe tu nombre completo?</Label>
+      <Input id={field} value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} />
+      <p className="text-sm text-muted-foreground">Así aparecerá en tu certificado. Revísalo bien: después no se puede cambiar.</p>
+      <Button type="submit" disabled={confirm.isPending || name.trim().length < 3} className="gap-2">
+        {confirm.isPending && <Loader2 className="w-4 h-4 animate-spin" />} Crear mi certificado
+      </Button>
+    </form>
+  );
 };
 
 export const CertificatesPage = () => {
+  const { data: certs = [], isLoading, isError } = useMyCertificates();
   const { data: courses = [] } = useStudentCourses();
-  const { data: userPlan = 'basic' } = useUserPlan();
-  const canAccess = hasAccessToFeature(userPlan, FEATURE_ACCESS.certificates);
-  
-  // Filter completed courses (100% progress)
-  const completedCourses = courses.filter((course) => course.progress === 100);
-
-  if (!canAccess) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Mis Certificados</h1>
-          <p className="text-muted-foreground mt-1">Descarga y comparte tus logros</p>
-        </div>
-        <Card className="border-border/50">
-          <CardContent className="py-16 text-center">
-            <div className="p-4 bg-primary/10 rounded-full w-fit mx-auto mb-4">
-              <Lock className="w-12 h-12 text-primary" />
-            </div>
-            <h3 className="text-xl font-bold text-foreground mb-2">Certificados Bloqueados</h3>
-            <p className="text-muted-foreground mb-4 max-w-md mx-auto">
-              Los certificados oficiales están disponibles a partir del plan <strong>{PLAN_LABELS.pro}</strong>.
-              Tu plan actual es <strong>{PLAN_LABELS[userPlan as keyof typeof PLAN_LABELS] || userPlan}</strong>.
-            </p>
-            <Button>Actualizar Plan</Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const earned = new Set(certs.map((c) => c.course_id));
+  const next = courses.filter((c) => c.progress > 0 && c.progress < 100 && !earned.has(c.id));
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Mis Certificados</h1>
-        <p className="text-muted-foreground mt-1">
-          Descarga y comparte tus logros
-        </p>
-      </div>
+    <div className="space-y-8 max-w-3xl">
+      <header>
+        <h1 className="text-2xl lg:text-3xl font-bold text-foreground">Mis certificados</h1>
+        <p className="text-muted-foreground mt-1">Recibes uno cada vez que terminas todas las lecciones de un curso.</p>
+      </header>
 
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <Award className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{completedCourses.length}</p>
-              <p className="text-sm text-muted-foreground">Certificados</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-secondary/10 flex items-center justify-center">
-              <BookOpen className="w-6 h-6 text-secondary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{courses.length}</p>
-              <p className="text-sm text-muted-foreground">Cursos Inscritos</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-6 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center">
-              <Calendar className="w-6 h-6 text-accent-foreground" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">
-                {courses.filter((c) => (c.progress || 0) > 0).length}
-              </p>
-              <p className="text-sm text-muted-foreground">En Progreso</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Certificates */}
-      {completedCourses.length === 0 ? (
-        <Card>
-          <CardContent className="py-16 text-center">
-            <Award className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-xl font-semibold text-foreground mb-2">
-              Aún no tienes certificados
-            </h3>
-            <p className="text-muted-foreground max-w-md mx-auto mb-6">
-              Completa tus cursos al 100% para obtener certificados que puedes descargar y compartir.
-            </p>
-            <Button variant="outline">
-              Ver Mis Cursos
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2">
-          {completedCourses.map((course) => (
-            <Card key={course.id} className="overflow-hidden">
-              <div className="bg-gradient-to-br from-primary/20 to-secondary/20 p-8 text-center border-b">
-                <Award className="w-16 h-16 mx-auto text-primary mb-4" />
-                <h3 className="text-xl font-bold text-foreground mb-1">
-                  Certificado de Completación
-                </h3>
-                <p className="text-muted-foreground">{course.title}</p>
-              </div>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary">
-                      {instrumentLabels[course.instrument] || course.instrument}
-                    </Badge>
-                    <Badge variant="outline">{course.level}</Badge>
-                  </div>
-                  <span className="text-sm text-muted-foreground">
-                    Completado
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <Button className="flex-1" size="sm">
-                    <Download className="w-4 h-4 mr-2" />
-                    Descargar PDF
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Share2 className="w-4 h-4" />
-                  </Button>
-                </div>
+      {isLoading ? <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        : isError ? <p className="text-sm text-destructive">No pudimos cargar tus certificados. Recarga la página.</p>
+          : !certs.length && (
+            <Card>
+              <CardContent className="p-6 space-y-3">
+                <h2 className="text-xl font-semibold text-foreground">Todavía no tienes certificados</h2>
+                <p className="text-muted-foreground">Termina tu primer curso y aparecerá aquí, listo para descargar y compartir.</p>
+                <Button asChild><Link to="/portal/cursos">Ver mis cursos</Link></Button>
               </CardContent>
             </Card>
-          ))}
-        </div>
-      )}
+          )}
 
-      {/* Courses in Progress */}
-      {courses.filter((c) => (c.progress || 0) > 0 && (c.progress || 0) < 100).length > 0 && (
-        <div>
-          <h2 className="text-xl font-semibold text-foreground mb-4">
-            Próximos Certificados
-          </h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {courses
-              .filter((c) => (c.progress || 0) > 0 && (c.progress || 0) < 100)
-              .map((course) => (
-                <Card key={course.id}>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
-                        <Award className="w-5 h-5 text-muted-foreground" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-medium text-foreground truncate">
-                          {course.title}
-                        </h4>
-                        <p className="text-sm text-muted-foreground">
-                          {course.progress}% completado
-                        </p>
-                      </div>
-                    </div>
-                    <div className="w-full bg-muted rounded-full h-2">
-                      <div
-                        className="bg-primary h-2 rounded-full transition-all"
-                        style={{ width: `${course.progress}%` }}
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-          </div>
-        </div>
+      {certs.map((cert) => (
+        <section key={cert.id} className="space-y-4">
+          <h2 className="text-xl font-semibold text-foreground break-words">{cert.course_title}</h2>
+          {cert.name_confirmed_at ? <CertificateView cert={cert} /> : <ConfirmName cert={cert} />}
+        </section>
+      ))}
+
+      {!!next.length && (
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold text-foreground">Tus próximos certificados</h2>
+          <ul className="space-y-4">
+            {next.map((c) => (
+              <li key={c.id} className="space-y-2">
+                <div className="flex justify-between gap-3">
+                  <Link to={`/portal/curso/${c.id}`} className="font-medium text-foreground hover:text-primary break-words">{c.title}</Link>
+                  <span className="text-sm text-muted-foreground shrink-0">{c.completedLessons} de {c.totalLessons} lecciones</span>
+                </div>
+                <Progress value={c.progress} aria-label={`Avance en ${c.title}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

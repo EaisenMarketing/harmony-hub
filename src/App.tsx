@@ -35,6 +35,7 @@ const FreeMaterialPage = lazy(() => import("./pages/public/FreeMaterialPage"));
 const LeadCapturePage = lazy(() => import("./pages/public/LeadCapturePage"));
 const StudioLandingPage = lazy(() => import("./pages/public/StudioLandingPage"));
 const HomeworkPage = lazy(() => import("./pages/HomeworkPage"));
+const CertificatePage = lazy(() => import("./pages/public/CertificatePage"));
 const SharedChartPage = lazy(() => import("./pages/public/SharedChartPage"));
 const UnsubscribePage = lazy(() => import("./pages/public/UnsubscribePage"));
 // (StaticPages se carga vía helper S abajo)
@@ -88,6 +89,7 @@ const App = () => (
         <Route path="/clases/:code" element={<WithData><LeadCapturePage /></WithData>} />
         <Route path="/baja" element={<WithData><UnsubscribePage /></WithData>} />
         <Route path="/chart/:code" element={<WithAuth><SharedChartPage /></WithAuth>} />
+        <Route path="/certificado/:code" element={<WithData><CertificatePage /></WithData>} />
         <Route path="/material-gratis" element={<FreeMaterialPage />} />
         <Route path="/material-gratis/:slug" element={<FreeMaterialPage />} />
 
