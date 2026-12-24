@@ -1,96 +1,29 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { resolveDestination } from '@/lib/auth-redirect';
 import { Header } from '@/components/Header';
-import { HeroSection } from '@/components/HeroSection';
-
-const LiveExperienceSection = lazy(() => import('@/components/LiveExperienceSection').then(m => ({ default: m.LiveExperienceSection })));
-
-const CalendarSection = lazy(() => import('@/components/CalendarSection').then(m => ({ default: m.CalendarSection })));
-const PricingSection = lazy(() => import('@/components/PricingSection').then(m => ({ default: m.PricingSection })));
-const TestimonialsSection = lazy(() => import('@/components/TestimonialsSection').then(m => ({ default: m.TestimonialsSection })));
-const FAQSection = lazy(() => import('@/components/FAQSection').then(m => ({ default: m.FAQSection })));
-const Footer = lazy(() => import('@/components/Footer').then(m => ({ default: m.Footer })));
-const MusicParticles = lazy(() => import('@/components/landing/MusicParticles').then(m => ({ default: m.MusicParticles })));
-
-const SectionFallback = () => <div className="h-24" />;
-
-const Divider = () => (
-  <div className="relative h-24 flex items-center justify-center overflow-hidden" aria-hidden="true">
-    <div className="h-px w-full max-w-md gradient-bg" />
-    <div className="absolute h-3 w-3 rounded-full gradient-bg" />
-  </div>
-);
-
-const DeferredLandingEffects = () => {
-  const [enabled, setEnabled] = useState(false);
-
-  useEffect(() => {
-    if (window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches) return;
-    const start = () => {
-      if (window.requestIdleCallback) {
-        const id = window.requestIdleCallback(() => setEnabled(true), { timeout: 2500 });
-        return () => window.cancelIdleCallback?.(id);
-      }
-      const id = window.setTimeout(() => setEnabled(true), 600);
-      return () => window.clearTimeout(id);
-    };
-
-    if (document.readyState === 'complete') return start();
-    let cleanup: (() => void) | undefined;
-    const onLoad = () => {
-      cleanup = start();
-    };
-    window.addEventListener('load', onLoad, { once: true });
-    return () => {
-      window.removeEventListener('load', onLoad);
-      cleanup?.();
-    };
-  }, []);
-
-  if (!enabled) return null;
-  return (
-    <Suspense fallback={null}>
-      <MusicParticles />
-    </Suspense>
-  );
-};
-
-const DeferredLandingSections = () => {
-  const [showSections, setShowSections] = useState(false);
-
-  useEffect(() => {
-    if (window.requestIdleCallback) {
-      const id = window.requestIdleCallback(() => setShowSections(true), { timeout: 1800 });
-      return () => window.cancelIdleCallback?.(id);
-    }
-    const id = window.setTimeout(() => setShowSections(true), 800);
-    return () => window.clearTimeout(id);
-  }, []);
-
-  if (!showSections) return <SectionFallback />;
-
-  return (
-    <Suspense fallback={<SectionFallback />}>
-      <Divider />
-      <LiveExperienceSection />
-
-      <Divider />
-      <CalendarSection />
-      <Divider />
-      <PricingSection />
-      <Divider />
-      <TestimonialsSection />
-      <Divider />
-      <FAQSection />
-      <Footer />
-    </Suspense>
-  );
-};
+import { Footer } from '@/components/Footer';
+import { ChordPlayer } from '@/components/home/ChordPlayer';
+import { WhatYouGet } from '@/components/home/WhatYouGet';
+import { Closing, Faq, Hero, Instruments, NextClasses, Plans, Voices, Week } from '@/components/home/HomeSections';
+import '@/components/home/home.css';
 
 const Index = () => {
   const navigate = useNavigate();
+  const root = useRef<HTMLDivElement>(null);
+
+  // Cada parte entra una vez al llegar a la pantalla.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    el.classList.add('js');
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -8% 0px' });
+    el.querySelectorAll('[data-in]').forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -122,13 +55,21 @@ const Index = () => {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-[hsl(222,47%,5%)]">
-      <DeferredLandingEffects />
+    <div ref={root} className="home min-h-screen">
       <Header />
       <main>
-        <HeroSection />
-        <DeferredLandingSections />
+        <Hero />
+        <ChordPlayer />
+        <WhatYouGet />
+        <Week />
+        <Instruments />
+        <NextClasses />
+        <Voices />
+        <Plans />
+        <Faq />
+        <Closing />
       </main>
+      <Footer cta={false} />
     </div>
   );
 };
