@@ -1,58 +1,37 @@
-import { Link, useLocation } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  BookOpen,
-  Music,
-  FileMusic,
-  MessageCircleQuestion,
-  GraduationCap,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { GraduationCap, LogOut, Presentation, Shield } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { AppTabs } from '@/components/shell/AppTabs';
+import { PHONE_TABS } from '@/components/shell/nav';
+import { SheetAction } from '@/components/shell/SheetAction';
+import { useIsAdmin } from '@/hooks/useAdminData';
+import { useInstructorProfile, useIsInstructor } from '@/hooks/useInstructorData';
 import { useMyTeacherAccount } from '@/hooks/useTeacherStudio';
+import { studentNav } from './StudentSidebar';
 
+const pick = PHONE_TABS.portal;
+const tabs = pick.map((h) => studentNav.find((i) => i.href === h)!);
+const more = studentNav.filter((i) => !pick.includes(i.href));
+
+/** Navegación del teléfono. */
 export const MobileBottomNav = () => {
-  const location = useLocation();
+  const { signOut } = useAuth();
+  const { data: isAdmin } = useIsAdmin();
+  const { data: isInstructor } = useIsInstructor();
+  const { data: profile } = useInstructorProfile();
   const { data: studio } = useMyTeacherAccount();
-
-  const tabs = [
-    { name: 'Inicio', href: '/portal', icon: LayoutDashboard },
-    { name: 'Cursos', href: '/portal/cursos', icon: BookOpen },
-    { name: 'Práctica', href: '/portal/practica', icon: Music },
-    { name: 'Partituras', href: '/portal/partituras', icon: FileMusic },
-    studio
-      ? { name: 'Mi estudio', href: '/estudio', icon: GraduationCap }
-      : { name: 'Maestros', href: '/portal/consultas', icon: MessageCircleQuestion },
-  ];
-
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-t border-border md:hidden safe-area-bottom">
-      <div className="flex items-center justify-around h-16 px-1">
-        {tabs.map((tab) => {
-          const isActive = tab.href === '/portal'
-            ? location.pathname === '/portal'
-            : location.pathname === tab.href || location.pathname.startsWith(`${tab.href}/`);
-          return (
-            <Link
-              key={tab.name}
-              to={tab.href}
-              className={cn(
-                'flex flex-col items-center justify-center gap-0.5 flex-1 py-1 rounded-xl transition-colors min-w-0',
-                isActive
-                  ? 'text-primary'
-                  : 'text-muted-foreground active:text-foreground'
-              )}
-            >
-              <tab.icon className={cn('w-5 h-5 shrink-0', isActive && 'drop-shadow-sm')} strokeWidth={isActive ? 2.5 : 1.8} />
-              <span className={cn(
-                'text-[10px] leading-tight truncate',
-                isActive ? 'font-semibold' : 'font-medium'
-              )}>
-                {tab.name}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    <AppTabs
+      tabs={tabs}
+      more={more}
+      className="md:hidden"
+      actions={(close) => (
+        <>
+          {studio && <SheetAction icon={Presentation} to="/estudio" onClick={close}>Volver a mi estudio</SheetAction>}
+          {(isInstructor || profile) && <SheetAction icon={GraduationCap} to="/instructor" onClick={close}>Panel de instructor</SheetAction>}
+          {isAdmin && <SheetAction icon={Shield} to="/admin" onClick={close}>Panel de administración</SheetAction>}
+          <SheetAction icon={LogOut} onClick={() => { close(); signOut(); }}>Cerrar sesión</SheetAction>
+        </>
+      )}
+    />
   );
 };

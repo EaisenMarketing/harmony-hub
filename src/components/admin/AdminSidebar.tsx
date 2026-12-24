@@ -14,32 +14,35 @@ import {
   GraduationCap,
   Activity,
   Bell,
-  Mic
+  Mic,
+  MessageCircleQuestion
 
 } from 'lucide-react';
 import logo from '@/assets/logo.webp';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
+import type { NavItem } from '@/components/shell/nav';
 
-const navigation = [
-  { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+export const adminNav: NavItem[] = [
+  { name: 'Inicio', href: '/admin', icon: LayoutDashboard },
   { name: 'Instructores', href: '/admin/instructores', icon: Users },
   { name: 'Aplicaciones', href: '/admin/aplicaciones', icon: ClipboardList },
   { name: 'Cursos', href: '/admin/cursos', icon: BookOpen },
-  { name: 'Biblioteca Videos', href: '/admin/videos', icon: Film },
-  { name: 'Clases en Vivo', href: '/admin/clases', icon: Video },
-  { name: 'Estudiantes', href: '/admin/estudiantes', icon: Users },
+  { name: 'Biblioteca Videos', short: 'Videos', href: '/admin/videos', icon: Film },
+  { name: 'Clases en Vivo', short: 'Clases', href: '/admin/clases', icon: Video },
+  { name: 'Estudiantes', short: 'Alumnos', href: '/admin/estudiantes', icon: Users },
   { name: 'Prácticas', href: '/admin/practicas', icon: Mic },
-  { name: 'Material Gratis / CRM', href: '/admin/materiales', icon: Gift },
-  { name: 'CRM de Leads', href: '/admin/crm', icon: Contact },
+  { name: 'Preguntas', href: '/admin/consultas', icon: MessageCircleQuestion },
+  { name: 'Material Gratis / CRM', short: 'Material gratis', href: '/admin/materiales', icon: Gift },
+  { name: 'CRM de Leads', short: 'Leads', href: '/admin/crm', icon: Contact },
   { name: 'Maestros B2B', href: '/admin/maestros-b2b', icon: GraduationCap },
   { name: 'Uso por Maestro', href: '/admin/uso-maestros', icon: Activity },
   { name: 'Suscripciones', href: '/admin/suscripciones', icon: Activity },
   { name: 'Notificaciones', href: '/admin/notificaciones', icon: Bell },
 
   { name: 'Estadísticas', href: '/admin/estadisticas', icon: BarChart3 },
-  { name: 'Configuración', href: '/admin/configuracion', icon: Settings },
+  { name: 'Configuración', short: 'Ajustes', href: '/admin/configuracion', icon: Settings },
 ];
 
 export const AdminSidebar = () => {
@@ -61,7 +64,7 @@ export const AdminSidebar = () => {
 
       {/* Navigation */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {navigation.map((item) => {
+        {adminNav.map((item) => {
           const isActive = location.pathname === item.href || 
             (item.href !== '/admin' && location.pathname.startsWith(item.href));
           return (

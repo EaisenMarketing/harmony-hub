@@ -56,7 +56,7 @@ export function CalendarSection() {
               <span className="gradient-text">por Zoom</span>
             </h2>
             <p className="text-lg text-white/50">
-              Los horarios se publican en hora de Estados Unidos ({SCHOOL_TIMEZONE_LABEL}) y se
+              Los horarios se publican en hora de {SCHOOL_TIMEZONE_LABEL} y se
               convierten automáticamente a tu zona horaria.
             </p>
           </div>

@@ -5,13 +5,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, Clock, Send, MessageCircleQuestion, Loader2 } from 'lucide-react';
 import { useAnswerQuestion, useInstructorInbox } from '@/hooks/useTeacherQuestions';
+import { instrumentLabel } from '@/lib/instruments';
 import { toast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-
-const instrumentLabels: Record<string, string> = {
-  guitar: 'Guitarra', piano: 'Piano', drums: 'Batería',
-};
 
 export const InstructorQuestionsInbox = () => {
   const { data: questions, isLoading } = useInstructorInbox();
@@ -56,7 +53,7 @@ export const InstructorQuestionsInbox = () => {
                 <div>
                   <h3 className="font-semibold">{q.title}</h3>
                   <p className="text-xs text-muted-foreground">
-                    {instrumentLabels[q.instrument]} · {formatDistanceToNow(new Date(q.created_at), { addSuffix: true, locale: es })}
+                    {instrumentLabel(q.instrument)} · {formatDistanceToNow(new Date(q.created_at), { addSuffix: true, locale: es })}
                   </p>
                 </div>
                 <Badge variant="secondary" className="gap-1"><Clock className="w-3 h-3" /> Pendiente</Badge>

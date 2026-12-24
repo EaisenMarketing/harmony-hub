@@ -7,33 +7,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCreateLiveClass } from '@/hooks/useAdminData';
 import { useToast } from '@/hooks/use-toast';
+import { INSTRUMENTS, type InstrumentId } from '@/lib/instruments';
+import { CLASS_PLANS, REPEAT_WEEKS } from '@/lib/live-classes';
 
 interface LiveClassFormProps {
   open: boolean;
   onClose: () => void;
 }
 
-const instruments = [
-  { value: 'guitar', label: '🎸 Guitarra' },
-  { value: 'piano', label: '🎹 Piano' },
-  { value: 'drums', label: '🥁 Batería' },
-];
-
-const plans = [
-  { value: 'basic', label: 'Basic' },
-  { value: 'standard', label: 'Standard' },
-  { value: 'pro', label: 'Pro' },
-];
 
 export const LiveClassForm = ({ open, onClose }: LiveClassFormProps) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [instrument, setInstrument] = useState<string>('guitar');
-  const [requiredPlan, setRequiredPlan] = useState<string>('standard');
+  const [requiredPlan, setRequiredPlan] = useState<string>('basic');
   const [duration, setDuration] = useState('60');
   const [maxAttendees, setMaxAttendees] = useState('100');
   const [zoomUrl, setZoomUrl] = useState('');
+  const [weeks, setWeeks] = useState('1');
 
   const createLiveClass = useCreateLiveClass();
   const { toast } = useToast();
@@ -46,11 +38,12 @@ export const LiveClassForm = ({ open, onClose }: LiveClassFormProps) => {
         title,
         description: description || null,
         scheduled_at: new Date(scheduledAt).toISOString(),
-        instrument: instrument as 'guitar' | 'piano' | 'drums',
+        instrument: instrument as InstrumentId,
         required_plan: requiredPlan as 'basic' | 'standard' | 'pro',
         duration_minutes: parseInt(duration) || 60,
         max_attendees: parseInt(maxAttendees) || 100,
         zoom_join_url: zoomUrl || null,
+        weeks: Number(weeks),
       });
       toast({ title: 'Clase en vivo creada exitosamente' });
       onClose();
@@ -61,7 +54,7 @@ export const LiveClassForm = ({ open, onClose }: LiveClassFormProps) => {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Nueva Clase en Vivo</DialogTitle>
         </DialogHeader>
@@ -99,6 +92,16 @@ export const LiveClassForm = ({ open, onClose }: LiveClassFormProps) => {
             />
           </div>
 
+          <div className="space-y-2">
+            <Label>¿Se repite?</Label>
+            <Select value={weeks} onValueChange={setWeeks}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {REPEAT_WEEKS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Instrumento</Label>
@@ -107,21 +110,21 @@ export const LiveClassForm = ({ open, onClose }: LiveClassFormProps) => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {instruments.map((i) => (
-                    <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>
+                  {INSTRUMENTS.map((i) => (
+                    <SelectItem key={i.id} value={i.id}>{i.emoji} {i.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label>Plan Requerido</Label>
+              <Label>¿Quién puede entrar?</Label>
               <Select value={requiredPlan} onValueChange={setRequiredPlan}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {plans.map((p) => (
+                  {CLASS_PLANS.map((p) => (
                     <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
                   ))}
                 </SelectContent>
@@ -152,12 +155,12 @@ export const LiveClassForm = ({ open, onClose }: LiveClassFormProps) => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="zoom">URL de Zoom (opcional)</Label>
+            <Label htmlFor="zoom">Enlace de Zoom</Label>
             <Input
               id="zoom"
               value={zoomUrl}
               onChange={(e) => setZoomUrl(e.target.value)}
-              placeholder="https://zoom.us/j/..."
+              type="url" placeholder="https://zoom.us/j/..."
             />
           </div>
 

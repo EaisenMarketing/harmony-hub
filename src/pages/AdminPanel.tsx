@@ -26,6 +26,9 @@ import { PracticeInbox } from '@/components/practice/PracticeInbox';
 import { LogOut, Shield, Compass } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { AppBar } from '@/components/shell/AppBar';
+import { backTo } from '@/components/shell/nav';
+import { InstructorQuestionsInbox } from '@/components/instructor/InstructorQuestionsInbox';
 
 
 const AdminPanel = () => {
@@ -82,6 +85,9 @@ const AdminPanel = () => {
     }
     if (currentPath === '/admin/practicas') {
       return <PracticeInbox />;
+    }
+    if (currentPath === '/admin/consultas') {
+      return <InstructorQuestionsInbox />;
     }
     if (currentPath === '/admin/crm') {
       return <CrmDashboard />;
@@ -171,6 +177,8 @@ const AdminPanel = () => {
         return { title: 'Estudiantes', subtitle: 'Visualiza todos los estudiantes registrados' };
       case '/admin/practicas':
         return { title: 'Prácticas de alumnos', subtitle: 'Escucha y responde las grabaciones de los alumnos de la escuela' };
+      case '/admin/consultas':
+        return { title: 'Preguntas al maestro', subtitle: 'Responde las dudas que mandan los alumnos' };
       case '/admin/materiales':
         return { title: 'Material Gratis / CRM', subtitle: 'Sube PDFs gratuitos y captura leads desde Instagram' };
       case '/admin/maestros-b2b':
@@ -196,35 +204,19 @@ const AdminPanel = () => {
   const pageInfo = getPageInfo();
 
   return (
-    <div className="admin-mobile-shell min-h-screen bg-background flex overflow-x-hidden">
+    <div className="admin-mobile-shell min-h-screen bg-background flex">
       {/* Desktop sidebar */}
       <div className="hidden md:block">
         <AdminSidebar />
       </div>
 
-      <main className="flex-1 min-w-0 overflow-y-auto">
-        {/* Mobile top header like student portal */}
-        <header className="sticky top-0 z-40 flex items-center justify-between px-4 pt-12 pb-3 bg-background/95 backdrop-blur-sm border-b border-border md:hidden">
-          <Link to="/" className="flex items-center gap-2 min-w-0">
-            <img loading="lazy" decoding="async" src={logo} alt="Acorde Live" className="w-8 h-8 rounded-lg object-cover shrink-0" />
-            <span className="font-bold text-foreground truncate">Admin</span>
-          </Link>
-          <div className="flex items-center shrink-0">
-            <NotificationBell />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground gap-2 shrink-0"
-              onClick={signOut}
-            >
-              <LogOut className="w-4 h-4" />
-              Salir
-            </Button>
-          </div>
-        </header>
+      <main className="flex-1 min-w-0 overflow-x-clip">
+        <AppBar title={currentPath === '/admin' ? 'Administración' : pageInfo.title} back={backTo('admin', currentPath)}>
+          <NotificationBell className="text-white shrink-0" />
+        </AppBar>
 
-        <div className="w-full max-w-6xl mx-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8 pb-24 md:pb-8">
-          <header className="flex items-center gap-3">
+        <div className="w-full max-w-6xl mx-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8 pb-tabs md:pb-8 max-md:[&>:nth-child(2)]:mt-0">
+          <header className="hidden md:flex items-center gap-3">
             <div className="p-2 rounded-lg bg-primary/10">
               <Shield className="w-5 h-5 md:w-6 md:h-6 text-primary" />
             </div>

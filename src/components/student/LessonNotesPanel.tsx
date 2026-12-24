@@ -337,7 +337,7 @@ const NoteCard = ({
                 </Button>
               )}
               <span className="text-xs text-muted-foreground">
-                {new Date(note.created_at).toLocaleDateString('es-MX', {
+                {new Date(note.created_at).toLocaleDateString('es-US', {
                   day: 'numeric',
                   month: 'short',
                 })}

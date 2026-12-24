@@ -228,7 +228,7 @@ export default function FreeMaterialPage() {
                       id="phone"
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      placeholder="+52 ..."
+                      type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (555) 123-4567"
                       className="bg-white/5 border-white/10"
                     />
                   </div>

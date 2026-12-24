@@ -157,7 +157,7 @@ export const StudioStudentDetail = ({
                         <p className="text-sm text-foreground font-medium truncate">{a.title}</p>
                         <p className="text-[11px] text-muted-foreground">
                           {homeworkKindLabel(a.tool_key)}
-                          {a.due_at ? ` · vence ${new Date(a.due_at).toLocaleDateString('es-MX')}` : ''}
+                          {a.due_at ? ` · vence ${new Date(a.due_at).toLocaleDateString('es-US')}` : ''}
                         </p>
                       </div>
                       <Badge variant={a.status === 'pending' ? 'secondary' : 'default'} className="shrink-0">

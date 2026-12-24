@@ -1,4 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
+import { useUserInstrument } from '@/hooks/useUserInstrument';
+import { sendSystemEmail } from '@/lib/system-email';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchActivity } from '@/lib/streak';
 import { useAuth } from '@/contexts/AuthContext';
@@ -25,9 +28,18 @@ export interface UpcomingClass {
   instrument: string | null;
   max_attendees: number | null;
   zoom_join_url: string | null;
+  required_plan: string | null;
   isRegistered: boolean;
   registeredCount: number;
+  /** Su plan y su instrumento incluyen esta clase. */
+  canJoin: boolean;
 }
+
+type LiveClassRow = Omit<UpcomingClass, 'isRegistered' | 'registeredCount' | 'canJoin'> & {
+  is_registered: boolean; registered_count: number; can_join: boolean; recording_url: string | null;
+};
+
+const liveClassesView = () => supabase.from('live_classes_with_zoom' as never).select('*');
 
 export interface AvailableCourse {
   id: string;
@@ -151,66 +163,42 @@ export const useStudentCourses = () => {
 
 export const useUpcomingClasses = () => {
   const { user } = useAuth();
+  const { data: ins } = useUserInstrument();
 
   return useQuery({
-    queryKey: ['upcoming-classes', user?.id],
+    queryKey: ['upcoming-classes', user?.id, ins?.instrument],
     queryFn: async () => {
       if (!user?.id) return [];
 
-      // Public class metadata (no Zoom credentials exposed)
-      const { data: classes, error: classesError } = await supabase
-        .from('live_classes')
-        .select('id, title, description, instructor_id, instrument, scheduled_at, duration_minutes, required_plan, max_attendees, is_recorded, recording_url, created_at')
-        .gte('scheduled_at', new Date().toISOString())
+      // El enlace de Zoom solo viene en las clases a las que está inscrito con un plan vigente.
+      const { data, error } = await liveClassesView()
+        .gte('scheduled_at', new Date(Date.now() - 2 * 3600_000).toISOString())
         .order('scheduled_at', { ascending: true })
-        .limit(10);
+        .limit(40);
+      if (error) throw error;
 
-      if (classesError) throw classesError;
+      return (data as unknown as LiveClassRow[])
+        .filter((c) => new Date(c.scheduled_at).getTime() + (c.duration_minutes ?? 60) * 60_000 > Date.now())
+        // Solo las de su instrumento; sin instrumento (administración) se ven todas.
+        .filter((c) => c.is_registered || !c.instrument || !ins?.instrument || c.instrument === ins.instrument)
+        .map((c): UpcomingClass => ({ ...c, isRegistered: c.is_registered, registeredCount: c.registered_count, canJoin: c.can_join }));
+    },
+    enabled: !!user?.id && !!ins,
+  });
+};
 
-      const { data: registrations, error: regError } = await supabase
-        .from('live_class_registrations')
-        .select('live_class_id')
-        .eq('user_id', user.id);
-
-      if (regError) throw regError;
-
-      const registeredClassIds = new Set(registrations?.map(r => r.live_class_id) || []);
-
-      // Get registration counts for all classes
-      const classIds = classes?.map(c => c.id) || [];
-      const { data: allRegistrations, error: countError } = await supabase
-        .from('live_class_registrations')
-        .select('live_class_id')
-        .in('live_class_id', classIds);
-
-      if (countError) throw countError;
-
-      // Count registrations per class
-      const registrationCounts: Record<string, number> = {};
-      allRegistrations?.forEach(reg => {
-        registrationCounts[reg.live_class_id] = (registrationCounts[reg.live_class_id] || 0) + 1;
-      });
-
-      // Fetch Zoom credentials only for accessible classes via secure view
-      // (RLS on the view restricts to admins, the instructor, or registered users with active subscription)
-      const { data: zoomData } = await (supabase as any)
-        .from('live_classes_with_zoom')
-        .select('id, zoom_join_url, zoom_meeting_id')
-        .in('id', classIds);
-
-      const zoomMap = new Map<string, { zoom_join_url: string | null }>();
-      (zoomData || []).forEach((z: { id: string; zoom_join_url: string | null }) => {
-        zoomMap.set(z.id, { zoom_join_url: z.zoom_join_url });
-      });
-
-      const upcomingClasses: UpcomingClass[] = classes?.map(cls => ({
-        ...cls,
-        zoom_join_url: zoomMap.get(cls.id)?.zoom_join_url ?? null,
-        isRegistered: registeredClassIds.has(cls.id),
-        registeredCount: registrationCounts[cls.id] || 0,
-      })) || [];
-
-      return upcomingClasses;
+/** Clases pasadas con grabación, de su instrumento y su plan. */
+export const useClassRecordings = () => {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['class-recordings', user?.id],
+    queryFn: async () => {
+      const { data, error } = await liveClassesView()
+        .not('recording_url', 'is', null).eq('can_join', true)
+        .lte('scheduled_at', new Date().toISOString())
+        .order('scheduled_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return data as unknown as LiveClassRow[];
     },
     enabled: !!user?.id,
   });
@@ -298,22 +286,18 @@ export const useAvailableCourses = () => {
 };
 
 
-export const useUserRegistrations = () => {
+export const useRegisterForClass = () => {
   const { user } = useAuth();
-
-  return useQuery({
-    queryKey: ['user-registrations', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-
-      const { data, error } = await supabase
-        .from('live_class_registrations')
-        .select('id, live_class_id, registered_at, attended')
-        .eq('user_id', user.id);
-
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (classId: string) => {
+      const { error } = await supabase.from('live_class_registrations').insert({ user_id: user!.id, live_class_id: classId });
       if (error) throw error;
-      return data || [];
+      sendSystemEmail('class_registered', { classId });
     },
-    enabled: !!user?.id,
+    onSuccess: () => toast({ title: 'Lugar apartado', description: 'Entra por Zoom desde aquí el día de la clase.' }),
+    onError: (e: Error) => toast({ title: 'No pudimos apartar tu lugar', description: e.message, variant: 'destructive' }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['upcoming-classes'] }),
   });
 };

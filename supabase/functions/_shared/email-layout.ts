@@ -64,11 +64,11 @@ export function textToHtml(text: string): string {
 
 /** Fecha y hora para los correos, con la zona escrita. */
 export const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("es-MX", {
+  new Date(iso).toLocaleString("es-US", {
     weekday: "long",
     day: "numeric",
     month: "long",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    timeZone: "America/New_York",
-  }) + " (hora del Este de EE.UU.)";
+    timeZone: "America/Los_Angeles",
+  }) + " (hora de California)";

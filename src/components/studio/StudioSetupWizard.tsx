@@ -257,7 +257,7 @@ export const StudioSetupWizard = ({ account }: { account: TeacherAccount }) => {
             </div>
             <div className="space-y-2">
               <Label>WhatsApp</Label>
-              <Input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
+              <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (555) 123-4567" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} />
             </div>
           </div>
           <div className="space-y-2">

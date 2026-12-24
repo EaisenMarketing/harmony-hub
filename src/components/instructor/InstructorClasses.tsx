@@ -15,13 +15,9 @@ import {
   useDeleteInstructorLiveClass,
 } from '@/hooks/useInstructorContent';
 import { instrumentLabel } from '@/lib/instruments';
+import { CLASS_PLANS, REPEAT_WEEKS, classPlanLabel } from '@/lib/live-classes';
+import { RecordingButton } from '@/components/live/RecordingButton';
 import { useToast } from '@/hooks/use-toast';
-
-const plans = [
-  { value: 'basic', label: 'Esencial' },
-  { value: 'standard', label: 'Pro' },
-  { value: 'pro', label: 'Premium' },
-];
 
 export const InstructorClasses = () => {
   const { data: profile } = useInstructorProfile();
@@ -38,6 +34,7 @@ export const InstructorClasses = () => {
   const [maxAttendees, setMaxAttendees] = useState('30');
   const [zoomUrl, setZoomUrl] = useState('');
   const [requiredPlan, setRequiredPlan] = useState('basic');
+  const [weeks, setWeeks] = useState('1');
 
   const label = instrumentLabel(profile?.instrument) || 'tu instrumento';
 
@@ -49,6 +46,7 @@ export const InstructorClasses = () => {
     setMaxAttendees('30');
     setZoomUrl('');
     setRequiredPlan('basic');
+    setWeeks('1');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -65,6 +63,7 @@ export const InstructorClasses = () => {
         duration_minutes: parseInt(duration) || 60,
         max_attendees: parseInt(maxAttendees) || 30,
         zoom_join_url: zoomUrl || null,
+        weeks: Number(weeks),
         required_plan: requiredPlan as 'basic' | 'standard' | 'pro',
       });
       toast({ title: 'Clase programada', description: 'Tus alumnos ya la pueden ver en su portal.' });
@@ -88,13 +87,13 @@ export const InstructorClasses = () => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-semibold truncate">{c.title}</h3>
-            <Badge variant="outline">{plans.find((p) => p.value === c.required_plan)?.label ?? c.required_plan}</Badge>
+            <Badge variant="outline">{classPlanLabel(c.required_plan)}</Badge>
           </div>
           {c.description && <p className="text-sm text-muted-foreground line-clamp-2">{c.description}</p>}
           <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground flex-wrap">
             <span className="flex items-center gap-1">
               <Calendar className="w-3 h-3" />
-              {new Date(c.scheduled_at).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}
+              {new Date(c.scheduled_at).toLocaleString('es-US', { dateStyle: 'medium', timeStyle: 'short' })}
             </span>
             <span className="flex items-center gap-1">
               <Clock className="w-3 h-3" />
@@ -116,6 +115,7 @@ export const InstructorClasses = () => {
               Abrir sala
             </a>
           )}
+          {new Date(c.scheduled_at).getTime() < now && <RecordingButton id={c.id} url={c.recording_url} className="mt-3" />}
         </div>
         <Button
           variant="ghost"
@@ -201,6 +201,15 @@ export const InstructorClasses = () => {
               <Label htmlFor="ic-date">Fecha y hora</Label>
               <Input id="ic-date" type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} />
             </div>
+            <div className="space-y-2">
+              <Label>¿Se repite?</Label>
+              <Select value={weeks} onValueChange={setWeeks}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {REPEAT_WEEKS.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="ic-dur">Duración (min)</Label>
@@ -212,11 +221,11 @@ export const InstructorClasses = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Plan requerido</Label>
+              <Label>¿Quién puede entrar?</Label>
               <Select value={requiredPlan} onValueChange={setRequiredPlan}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {plans.map((p) => (
+                  {CLASS_PLANS.map((p) => (
                     <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
                   ))}
                 </SelectContent>

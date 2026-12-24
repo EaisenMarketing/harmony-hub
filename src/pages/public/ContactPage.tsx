@@ -49,11 +49,11 @@ export default function ContactPage() {
 
   return (
     <PublicLayout>
-      <Seo title="Contacto" description="Escríbenos: dudas sobre cursos, planes, becas o cualquier cosa." path="/contacto" />
+      <Seo title="Contacto" description="Escríbenos: dudas sobre cursos y planes. Estamos en California, Estados Unidos." path="/contacto" />
       <div className="container mx-auto px-4 py-12 max-w-2xl">
         <h1 className="text-4xl md:text-5xl font-black text-white mb-3">Contacto</h1>
         <p className="text-white/60 mb-8">
-          Respondemos en menos de 24 horas hábiles. También puedes escribirnos a{' '}
+          Estamos en California, Estados Unidos, y atendemos a alumnos de cualquier país. También puedes escribirnos a{' '}
           <a href="mailto:hola@acordelive.com" className="text-primary underline">hola@acordelive.com</a>.
         </p>
 
@@ -87,6 +87,7 @@ export default function ContactPage() {
             <div>
               <label className="text-sm text-white/70">Teléfono (opcional)</label>
               <input
+                type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (555) 123-4567"
                 value={form.phone}
                 onChange={e => setForm({ ...form, phone: e.target.value })}
                 className="mt-1 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-white"

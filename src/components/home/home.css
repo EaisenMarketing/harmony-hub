@@ -22,12 +22,12 @@
 /* Barra y pie comunes, con los colores de la portada */
 .home > header { background: #000; backdrop-filter: none; box-shadow: none; }
 .home > header .container { max-width: none; padding-inline: var(--gutter); }
-.home > header .container > div:first-child { height: 4.5rem; }
+@media (min-width: 1024px) { .home > header .container > div:first-child { height: 4.5rem; } }
 .home > header [class*=backdrop-blur] { background: #000; backdrop-filter: none; }
 .home > header [class*=border] { border-color: transparent; }
 .home > header [class*=from-indigo] { background: var(--green); color: #000; box-shadow: none; border-radius: 99px; padding-inline: 1.1rem; }
-.home > header a[href='/auth'] { background: #2b2b2b; border-radius: 99px; padding-inline: 1.1rem; }
-.home > header a[href='/auth']:hover { background: #fff; color: #000; }
+.home > header a[href='/auth']:not(.phone-login) { background: #2b2b2b; border-radius: 99px; padding-inline: 1.1rem; }
+.home > header a[href='/auth']:not(.phone-login):hover { background: #fff; color: #000; }
 .home > footer { background: #000; }
 .home > footer .container { max-width: none; padding-inline: var(--gutter); }
 .home > footer .border-t { border: 0; }
@@ -98,6 +98,10 @@
 .ui .bars span { background: #fff; color: #000; border-radius: .75rem; font-weight: 800; font-size: clamp(1.15rem, 2vw, 1.9rem); padding: .85em .1em; text-align: center; }
 .ui .lesson { display: grid; grid-template-columns: 1fr auto; gap: .3rem 1rem; font-weight: 700; margin-top: 1.4rem; } .ui .meter { grid-column: 1 / -1; height: 1rem; border-radius: 1rem; background: #4eb760; overflow: hidden; } .ui .meter i { display: block; height: 100%; background: #000; border-radius: 1rem; transform-origin: left; }
 
+.ui .wave { display: flex; align-items: center; gap: .3rem; height: 7rem; margin-top: 1.4rem; } .ui .wave i { flex: 1; background: #fff; border-radius: 1rem; }
+.home .ui .reply { margin-top: .5rem; background: #fff; color: #000; border-radius: 1rem; padding: 1rem 1.15rem; font-size: 1.0625rem; line-height: 1.4; max-width: none; }
+.ui .diploma { background: #fff; color: #000; border-radius: 1.25rem; padding: clamp(1.5rem, 3vw, 2.75rem) 1.25rem; display: grid; gap: .5rem; text-align: center; font-weight: 500; } .ui .diploma b { font-size: clamp(1.8rem, 3.2vw, 3rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; } .ui .diploma strong { font-size: 1.35rem; } .ui .diploma span:last-child { margin-top: 1rem; }
+
 /* Tu semana */
 .week { padding-bottom: var(--gap); }
 .week ol { list-style: none; margin: clamp(2rem, 4vw, 3.5rem) 0 0; padding: 0; display: grid; grid-template-columns: 1.7fr 1.25fr 1fr 1.25fr; min-height: 25rem; }
@@ -157,6 +161,16 @@
   .next li a { grid-template-columns: 1fr; gap: .35rem; }
   .plans .cols { grid-template-columns: 1fr; } .plans .pop { order: -1; } .faq .grid { grid-template-columns: 1fr; } .faq .side { position: static; }
   .close .btn-home { width: 100%; }
+  .home { --gap: 3.75rem; --head: clamp(2rem, 8.6vw, 3.4rem); }
+  .hero { padding-top: calc(5rem + env(safe-area-inset-top, 0px)); } .hero .stage img { height: 48svh; }
+  /* Se pasan con el dedo, una tarjeta por vez */
+  .get .grid > div:not(.frame), .week ol, .plans .cols { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); overscroll-behavior-x: contain; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; }
+  .get .grid > div::-webkit-scrollbar, .week ol::-webkit-scrollbar, .plans .cols::-webkit-scrollbar { display: none; }
+  .get .item, .week li, .plans .plan { flex: 0 0 84%; scroll-snap-align: start; }
+  .get .item { justify-content: flex-start; margin-bottom: 0; } .get .own { height: 21rem; }
+  .week li, .week li:first-child { min-height: 17rem; } .week li:nth-child(1) img { opacity: .42; }
+  .plans .cols { align-items: stretch; }
+  .inst .mosaic { grid-auto-rows: 8.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home *, .home *::before, .home *::after { animation: none !important; transition: none !important; }

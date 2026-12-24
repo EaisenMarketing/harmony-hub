@@ -9,7 +9,7 @@ export interface CertificateData {
 
 export const certificateUrl = (code: string) => `https://www.acordelive.com/certificado/${code}`;
 export const certificateDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+  new Date(iso).toLocaleDateString('es-US', { day: 'numeric', month: 'long', year: 'numeric' });
 
 // A4 horizontal a 200 puntos por pulgada.
 const W = 2339, H = 1654, PANEL = 700, LEFT = 150, TEXT = W - PANEL - LEFT * 2;

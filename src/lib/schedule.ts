@@ -1,16 +1,16 @@
-// Horarios: la escuela opera en Estados Unidos (hora del Este / ET).
+// Horarios: la escuela está en California (hora del Pacífico).
 // Toda clase se guarda en UTC y se muestra convertida a la zona del alumno,
-// con la hora oficial de EE. UU. como referencia.
+// con la hora de California como referencia.
 
-export const SCHOOL_TIMEZONE = 'America/New_York';
-export const SCHOOL_TIMEZONE_LABEL = 'ET (EE. UU.)';
+export const SCHOOL_TIMEZONE = 'America/Los_Angeles';
+export const SCHOOL_TIMEZONE_LABEL = 'California';
 
-/** Zonas horarias soportadas: EE. UU. primero, luego México y Latinoamérica. */
+/** Zonas horarias soportadas: EE. UU. primero, luego los demás países. */
 export const TIMEZONES = [
+  { value: 'America/Los_Angeles', label: 'California — Pacífico (PT)' },
   { value: 'America/New_York', label: 'Nueva York / Miami — Este (ET)' },
   { value: 'America/Chicago', label: 'Chicago / Houston — Central (CT)' },
   { value: 'America/Denver', label: 'Denver / Phoenix — Montaña (MT)' },
-  { value: 'America/Los_Angeles', label: 'Los Ángeles — Pacífico (PT)' },
   { value: 'America/Mexico_City', label: 'Ciudad de México' },
   { value: 'America/Monterrey', label: 'Monterrey' },
   { value: 'America/Tijuana', label: 'Tijuana' },
@@ -35,7 +35,7 @@ export function userTimeZone(): string {
 export function timeZoneAbbr(date: Date | string, timeZone = userTimeZone()): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   try {
-    const parts = new Intl.DateTimeFormat('es-MX', { timeZone, timeZoneName: 'short' }).formatToParts(d);
+    const parts = new Intl.DateTimeFormat('es-US', { timeZone, timeZoneName: 'short' }).formatToParts(d);
     return parts.find(p => p.type === 'timeZoneName')?.value ?? '';
   } catch {
     return '';
@@ -45,7 +45,7 @@ export function timeZoneAbbr(date: Date | string, timeZone = userTimeZone()): st
 /** Hora local del alumno, p. ej. "7:00 PM CST". */
 export function formatLocalTime(date: Date | string, timeZone = userTimeZone()): string {
   const d = typeof date === 'string' ? new Date(date) : date;
-  const time = new Intl.DateTimeFormat('es-MX', {
+  const time = new Intl.DateTimeFormat('es-US', {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',
@@ -55,11 +55,6 @@ export function formatLocalTime(date: Date | string, timeZone = userTimeZone()):
   return abbr ? `${time} ${abbr}` : time;
 }
 
-/** Hora oficial de la escuela (EE. UU. / ET). */
-export function formatSchoolTime(date: Date | string): string {
-  return formatLocalTime(date, SCHOOL_TIMEZONE);
-}
-
 /** Fecha larga en la zona del alumno. */
 export function formatLocalDate(
   date: Date | string,
@@ -67,13 +62,19 @@ export function formatLocalDate(
   options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' },
 ): string {
   const d = typeof date === 'string' ? new Date(date) : date;
-  return new Intl.DateTimeFormat('es-MX', { timeZone, ...options }).format(d);
+  return new Intl.DateTimeFormat('es-US', { timeZone, ...options }).format(d);
 }
 
-/** "vie 15 ago · 7:00 PM CST (6:00 PM EDT)" */
+/** "7:00 p. m. CST (5:00 p. m. en California)"; sin repetir la hora si ya está en esa zona. */
+export function formatClassHours(date: Date | string): string {
+  const local = formatLocalTime(date);
+  if (userTimeZone() === SCHOOL_TIMEZONE) return local;
+  const school = new Intl.DateTimeFormat('es-US', { timeZone: SCHOOL_TIMEZONE, hour: 'numeric', minute: '2-digit', hour12: true })
+    .format(typeof date === 'string' ? new Date(date) : date);
+  return `${local} (${school} en California)`;
+}
+
+/** "vie 15 ago, 7:00 p. m. CST (5:00 p. m. en California)" */
 export function formatClassSchedule(date: Date | string): string {
-  const local = `${formatLocalDate(date)} · ${formatLocalTime(date)}`;
-  const school = formatSchoolTime(date);
-  const isSchoolZone = userTimeZone() === SCHOOL_TIMEZONE;
-  return isSchoolZone ? local : `${local} (${school} ET)`;
+  return `${formatLocalDate(date)}, ${formatClassHours(date)}`;
 }

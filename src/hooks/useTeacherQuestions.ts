@@ -1,8 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import type { InstrumentId } from '@/lib/instruments';
+import { sendSystemEmail } from '@/lib/system-email';
 
-export type Instrument = 'guitar' | 'piano' | 'drums';
+export type Instrument = InstrumentId;
 
 export interface TeacherQuestion {
   id: string;
@@ -95,10 +97,7 @@ export const useCreateQuestion = () => {
         .select()
         .single();
       if (error) throw error;
-      // Fire-and-forget email notification (works once email domain is configured)
-      supabase.functions
-        .invoke('notify-teacher-question', { body: { question_id: data.id } })
-        .catch(() => {});
+      sendSystemEmail('question_submitted', { questionId: data.id });
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my-questions'] }),
@@ -120,6 +119,7 @@ export const useAnswerQuestion = () => {
         })
         .eq('id', id);
       if (error) throw error;
+      sendSystemEmail('question_answered', { questionId: id });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['instructor-inbox'] });

@@ -366,9 +366,8 @@ export const ChartWorkspace = ({
         <ChartSheet doc={doc} version={version} clef={clef} size={mobile ? PHONE_SHEET : DESKTOP_SHEET} beat={beat} selectedBeat={selected} onBeat={onBeat} />
       </div>
 
-      {/* Fija a la ventana: el <main> del portal tiene overflow propio y anula position: sticky. */}
       <div className={selected === null ? 'h-28' : 'h-64'} aria-hidden />
-      <div className={`fixed z-40 inset-x-3 mx-auto max-w-5xl rounded-xl border border-border bg-card/95 backdrop-blur px-3 py-3 sm:px-4 shadow-lg space-y-3 ${readOnly ? 'bottom-3' : 'bottom-[76px] md:bottom-3 md:left-[17rem]'}`}>
+      <div className={`fixed z-40 inset-x-3 mx-auto max-w-5xl rounded-xl border border-border bg-card/95 backdrop-blur px-3 py-3 sm:px-4 shadow-lg space-y-3 ${readOnly ? 'bottom-3' : 'bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-3 md:left-[17rem]'}`}>
         {bar && selected !== null && (
           <BeatEditor
             key={`${selected}-${doc.transpose}-${doc.meter}-${doc.downbeat}-${doc.words.length}`}

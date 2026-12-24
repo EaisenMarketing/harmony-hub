@@ -28,21 +28,22 @@ import { useIsAdmin } from '@/hooks/useAdminData';
 import { useIsInstructor, useInstructorProfile } from '@/hooks/useInstructorData';
 import { useMyTeacherAccount } from '@/hooks/useTeacherStudio';
 import { INSTRUMENT_PLAN_MAP } from '@/lib/instrument-access';
+import type { NavItem } from '@/components/shell/nav';
 
-const baseNavigation = [
-  { name: 'Dashboard', href: '/portal', icon: LayoutDashboard },
-  { name: 'Mis Cursos', href: '/portal/cursos', icon: BookOpen },
-  { name: 'Mi Progreso', href: '/portal/progreso', icon: TrendingUp },
-  { name: 'Sala de Práctica', href: '/portal/practica', icon: Music },
-  { name: 'Creador de Partituras', href: '/portal/partituras', icon: FileMusic },
+export const studentNav: NavItem[] = [
+  { name: 'Inicio', href: '/portal', icon: LayoutDashboard },
+  { name: 'Mis Cursos', short: 'Cursos', href: '/portal/cursos', icon: BookOpen },
+  { name: 'Mi Progreso', short: 'Progreso', href: '/portal/progreso', icon: TrendingUp },
+  { name: 'Sala de Práctica', short: 'Práctica', href: '/portal/practica', icon: Music },
+  { name: 'Creador de Partituras', short: 'Partituras', href: '/portal/partituras', icon: FileMusic },
   { name: 'Charts con IA', href: '/portal/charts', icon: ListMusic },
-  { name: 'Mis Prácticas', href: '/portal/practicas', icon: Mic },
-  { name: 'Pregunta al Maestro', href: '/portal/consultas', icon: MessageCircleQuestion },
+  { name: 'Mis Prácticas', short: 'Mis envíos', href: '/portal/practicas', icon: Mic },
+  { name: 'Pregunta al Maestro', short: 'Pregunta al maestro', href: '/portal/consultas', icon: MessageCircleQuestion },
   { name: 'Comunidad', href: '/portal/comunidad', icon: Users },
-  { name: 'Calendario', href: '/portal/calendario', icon: Calendar },
+  { name: 'Clases en vivo', short: 'Clases', href: '/portal/calendario', icon: Calendar },
   { name: 'Certificados', href: '/portal/certificados', icon: Award },
-  { name: 'Pagos', href: '/portal/pagos', icon: CreditCard },
-  { name: 'Configuración', href: '/portal/configuracion', icon: Settings },
+  { name: 'Mi Membresía', short: 'Membresía', href: '/portal/pagos', icon: CreditCard },
+  { name: 'Configuración', short: 'Ajustes', href: '/portal/configuracion', icon: Settings },
 ];
 
 
@@ -56,7 +57,7 @@ export const StudentSidebar = () => {
   const { data: userIns } = useUserInstrument();
   const { data: studio } = useMyTeacherAccount();
 
-  const navigation = baseNavigation;
+  const navigation = studentNav;
 
   const getInitials = (name: string) => {
     return name

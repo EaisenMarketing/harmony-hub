@@ -102,7 +102,7 @@ export const StudioAssignments = ({ account }: { account: TeacherAccount }) => {
                 {a.instructions && <p className="text-xs text-muted-foreground line-clamp-3">{a.instructions}</p>}
                 {a.due_at && (
                   <p className="text-[11px] text-muted-foreground/80">
-                    Vence: {new Date(a.due_at).toLocaleDateString('es-MX')}
+                    Vence: {new Date(a.due_at).toLocaleDateString('es-US')}
                   </p>
                 )}
                 {a.student_notes && (

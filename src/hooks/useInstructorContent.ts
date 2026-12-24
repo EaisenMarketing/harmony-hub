@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInstructorProfile } from './useInstructorData';
 import type { Tables } from '@/integrations/supabase/types';
+import { weeklyDates } from '@/lib/live-classes';
 
 export type CourseModule = Tables<'course_modules'>;
 export type Lesson = Tables<'lessons'>;
@@ -148,12 +149,12 @@ export const useInstructorLiveClasses = () => {
     queryFn: async () => {
       if (!user?.id) return [];
       const { data, error } = await supabase
-        .from('live_classes')
+        .from('live_classes_with_zoom')
         .select('*')
         .eq('instructor_id', user.id)
         .order('scheduled_at', { ascending: true });
       if (error) throw error;
-      return (data ?? []) as LiveClass[];
+      return (data ?? []) as unknown as LiveClass[];
     },
     enabled: !!user?.id,
   });
@@ -173,19 +174,19 @@ export const useCreateInstructorLiveClass = () => {
       max_attendees: number;
       zoom_join_url?: string | null;
       required_plan: 'basic' | 'standard' | 'pro';
+      weeks?: number;
     }) => {
       if (!user?.id || !profile?.instrument) throw new Error('Perfil de instructor no encontrado');
-      const { data, error } = await supabase
+      const { weeks = 1, ...row } = input;
+      const { error } = await supabase
         .from('live_classes')
-        .insert({
-          ...input,
+        .insert(weeklyDates(row.scheduled_at, weeks).map((scheduled_at) => ({
+          ...row,
+          scheduled_at,
           instrument: profile.instrument,
           instructor_id: user.id,
-        })
-        .select()
-        .single();
+        })));
       if (error) throw error;
-      return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['instructor-live-classes'] }),
   });

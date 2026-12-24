@@ -27,7 +27,7 @@ const footerLinks = {
 
 export function Footer({ cta = true }: { cta?: boolean }) {
   return (
-    <footer className="bg-premium-dark text-white pt-20 pb-8">
+    <footer className="bg-premium-dark text-white pt-12 lg:pt-20 pb-tabs-lg lg:pb-8">
       <div className="container mx-auto px-4">
         {/* CTA Section */}
         {cta && <div className="relative rounded-2xl bg-gradient-to-r from-indigo-600/20 to-emerald-500/20 border border-white/10 p-8 md:p-12 mb-16 overflow-hidden">
@@ -50,16 +50,16 @@ export function Footer({ cta = true }: { cta?: boolean }) {
         </div>}
 
         {/* Main Footer Content */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-16">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-10 lg:gap-12 mb-10 lg:mb-16">
           {/* Brand Column */}
-          <div className="lg:col-span-2">
+          <div className="col-span-2">
             <Link to="/" className="flex items-center gap-3 mb-6">
               <img loading="lazy" decoding="async" src={logo} alt="Acorde Live" className="w-10 h-10 rounded-xl object-cover" />
               <span className="text-xl font-bold">Acorde Live</span>
             </Link>
             <p className="text-white/60 mb-6 max-w-sm">
-              Escuela de música 100% online. Guitarra, bajo, batería, piano y trompeta
-              con maestros reales.
+              Escuela de música online en español, con sede en California, Estados Unidos. Guitarra,
+              bajo, batería, piano y trompeta con maestros reales.
             </p>
 
             {/* Contact Info */}
@@ -132,14 +132,7 @@ export function Footer({ cta = true }: { cta?: boolean }) {
             <p className="text-white/40 text-sm">
               © 2026 Acorde Live. Todos los derechos reservados.
             </p>
-            <div className="flex items-center gap-4">
-              <button className="px-3 py-1 rounded-md bg-white/10 text-sm hover:bg-white/20 transition-colors">
-                ES
-              </button>
-              <button className="px-3 py-1 rounded-md text-white/40 text-sm hover:bg-white/10 transition-colors">
-                EN
-              </button>
-            </div>
+            <p className="text-white/40 text-sm">California, Estados Unidos</p>
           </div>
         </div>
       </div>

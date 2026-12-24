@@ -181,34 +181,23 @@ const CourseViewer = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col lg:flex-row">
-      {/* Mobile Fixed Back Button */}
-      <div className="fixed top-4 left-4 z-50 lg:hidden">
-        <Button
-          variant="default"
-          size="icon"
-          className="rounded-full shadow-lg w-10 h-10"
-          onClick={() => navigate('/portal')}
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
-      </div>
-
       {/* Main Content */}
       <div className="flex-1 flex flex-col">
         {/* Header */}
-        <header className="border-b border-border p-4 flex items-center gap-4">
+        <header className="app-bar border-b border-border flex items-center gap-1 lg:gap-4 lg:p-4 max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:border-0 max-lg:bg-black max-lg:text-white">
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate('/portal')}
-            className="hidden lg:flex"
+            onClick={() => navigate('/portal/cursos')}
+            aria-label="Volver a mis cursos"
+            className="max-lg:h-14 max-lg:w-12"
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <div className="flex-1 min-w-0 pl-12 lg:pl-0">
-            <h1 className="font-semibold text-foreground truncate">{course.title}</h1>
+          <div className="flex-1 min-w-0 max-lg:py-2 max-lg:pr-4">
+            <h1 className="font-semibold truncate">{course.title}</h1>
             {selectedLesson && (
-              <p className="text-sm text-muted-foreground truncate">
+              <p className="text-sm text-muted-foreground max-lg:text-white/75 truncate">
                 {selectedLesson.title}
               </p>
             )}

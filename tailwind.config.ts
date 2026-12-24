@@ -4,6 +4,7 @@ export default {
   darkMode: ["class"],
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   prefix: "",
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     container: {
       center: true,
@@ -13,6 +14,7 @@ export default {
       },
     },
     extend: {
+      minHeight: { screen: '100dvh' },
       fontFamily: {
         sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
       },

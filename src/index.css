@@ -130,6 +130,8 @@
   html {
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
   }
 
   body {
@@ -322,3 +324,51 @@
     display: flex !important;
   }
 }
+
+/* ── Teléfono: se comporta y se ve como una app ── */
+.app-bar { padding-top: env(safe-area-inset-top, 0px); }
+.app-tabs { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+a, button, [role='button'], [role='tab'], summary, label { touch-action: manipulation; }
+button, [role='button'], [role='tab'], .app-tabs a, .app-bar { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* Con letra menor a 16px, el iPhone hace zoom al escribir. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']), textarea:not([hidden]), select:not([hidden]) { font-size: 16px; }
+}
+
+/* El logo trae mucho margen: a tamaño de barra se acerca. */
+.brand-mark { display: block; flex-shrink: 0; overflow: hidden; }
+.brand-mark img { width: 100%; height: 100%; transform: scale(1.6); }
+
+@media (max-width: 1023px) {
+  .pb-tabs-lg { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 767px) {
+  .pb-tabs { padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+
+  button:not(:disabled):active { opacity: .7; transition-duration: 100ms; }
+
+  /* El nombre de la sección ya está en la barra de arriba. */
+  .app-section h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* Las ventanas suben desde abajo. */
+  .app-sheet[role='dialog'] {
+    inset: auto 0 0; width: 100%; max-width: none; margin: 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 1.5rem); overflow-y: auto; overscroll-behavior: contain;
+    transform: none; border: 0; border-radius: 1.25rem 1.25rem 0 0; animation: sheet-in .34s cubic-bezier(.32, .72, 0, 1);
+  }
+  .app-sheet[role='dialog'][data-state='closed'] { animation: sheet-out .2s ease-in forwards; }
+  .app-sheet .app-sheet-close { top: .75rem; right: .75rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; }
+
+  /* Herramientas como iconos de pantalla de inicio. */
+  .tool-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem .25rem; align-items: start; }
+  .tool-grid > button {
+    display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: .5rem; height: auto; min-width: 0; padding: 0;
+    background: none; border: 0; box-shadow: none; color: hsl(var(--foreground)); font-size: .75rem; font-weight: 500; line-height: 1.2; white-space: normal; text-align: center;
+  }
+  .tool-grid > button > svg { width: 3.5rem; height: 3.5rem; padding: 1rem; border-radius: 1rem; background: hsl(var(--card)); color: hsl(var(--primary)); stroke-width: 1.8; }
+}
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }

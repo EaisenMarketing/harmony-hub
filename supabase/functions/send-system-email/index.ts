@@ -12,6 +12,8 @@ type TemplateKey =
   | "practice_submitted"
   | "practice_reviewed"
   | "certificate_issued"
+  | "question_submitted"
+  | "question_answered"
   | "admin_alert";
 
 async function adminEmails(db: ReturnType<typeof adminClient>): Promise<string[]> {
@@ -237,6 +239,53 @@ serve(async (req) => {
           userId: p.student_id,
           teacherAccountId: p.teacher_account_id,
           idempotencyKey: `practice-reviewed-${p.id}`,
+        });
+        return json({ ok: sent.ok, status: sent.status });
+      }
+      // Pregunta al Maestro: avisa a quien le toca responder.
+      case "question_submitted": {
+        const { data: q } = await db.from("teacher_questions").select("id, title")
+          .eq("id", String(data.questionId ?? "")).eq("student_id", user.id).eq("status", "open").maybeSingle();
+        if (!q) return json({ error: "Sin pregunta pendiente" }, 400);
+        const { data: people } = await db.rpc("question_recipients", { _id: q.id });
+        for (const r of (people ?? []) as { user_id: string; link: string }[]) {
+          const { data: t } = await db.auth.admin.getUserById(r.user_id);
+          if (!t?.user?.email) continue;
+          await sendEmail(db, {
+            to: t.user.email,
+            subject: `Un alumno pregunta: ${q.title}`,
+            html: emailLayout({
+              heading: "Tienes una pregunta por responder",
+              paragraphs: [`Pregunta: ${q.title}.`, "Léela completa y responde desde tu panel."],
+              ctaLabel: "Leer y responder",
+              ctaUrl: `${appUrl()}${r.link}`,
+            }),
+            template,
+            userId: r.user_id,
+            idempotencyKey: `question-submitted-${q.id}-${r.user_id}`,
+          });
+        }
+        return json({ ok: true, notified: people?.length ?? 0 });
+      }
+      // Pregunta respondida: avisa al alumno. Solo la pide quien la respondió.
+      case "question_answered": {
+        const { data: q } = await db.from("teacher_questions").select("id, title, student_id")
+          .eq("id", String(data.questionId ?? "")).eq("answered_by", user.id).eq("status", "answered").maybeSingle();
+        if (!q) return json({ error: "Sin pregunta respondida" }, 400);
+        const { data: s } = await db.auth.admin.getUserById(q.student_id);
+        if (!s?.user?.email) return json({ ok: true, status: "skipped" });
+        const sent = await sendEmail(db, {
+          to: s.user.email,
+          subject: `Tu maestro respondió: ${q.title}`,
+          html: emailLayout({
+            heading: "Tu maestro respondió tu pregunta",
+            paragraphs: [`Ya tienes respuesta a: ${q.title}.`],
+            ctaLabel: "Leer la respuesta",
+            ctaUrl: `${appUrl()}/portal/consultas`,
+          }),
+          template,
+          userId: q.student_id,
+          idempotencyKey: `question-answered-${q.id}`,
         });
         return json({ ok: sent.ok, status: sent.status });
       }

@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { Seo } from '@/lib/seo';
+import { FAQS } from '@/lib/faqs';
 
 function Doc({ title, description, path, children }: { title: string; description: string; path: string; children: ReactNode }) {
   return (
@@ -17,11 +18,13 @@ function Doc({ title, description, path, children }: { title: string; descriptio
 
 export function AboutPage() {
   return (
-    <Doc title="Nosotros" description="Acorde Live es una escuela de música 100% online con maestros reales." path="/nosotros">
+    <Doc title="Nosotros" description="Escuela de música online en español con maestros reales, desde California, Estados Unidos." path="/nosotros">
       <p>
-        Acorde Live es una escuela de música 100% online. Nuestro objetivo es que
-        cualquier persona, en cualquier parte del mundo, pueda aprender un
-        instrumento con maestros reales, a un precio justo y con acompañamiento humano.
+        Acorde Live es una escuela de música online en español con sede en
+        California, Estados Unidos. Queremos que cualquier persona pueda aprender
+        un instrumento con maestros reales, a un precio justo y con acompañamiento humano.
+        Damos clases sobre todo a alumnos en Estados Unidos y recibimos a quien se
+        conecte desde otros países.
       </p>
       <p>
         Ofrecemos formación en guitarra acústica y eléctrica, bajo, batería,
@@ -38,18 +41,10 @@ export function AboutPage() {
 }
 
 export function FaqPage() {
-  const faqs: [string, string][] = [
-    ['¿Cómo funcionan las clases?', 'Combinamos clases en vivo por Zoom (semanales según el plan) con lecciones on-demand que puedes ver a tu ritmo.'],
-    ['¿Necesito tener un instrumento?', 'Sí. Necesitas tu instrumento y auriculares/altavoces, además de una conexión estable para las clases en vivo por Zoom.'],
-    ['¿Los pagos son seguros?', 'Sí, los pagos se procesan por un proveedor de pagos certificado. No almacenamos datos de tarjeta en nuestros servidores.'],
-    ['¿Puedo cancelar cuando quiera?', 'Sí. Cancelas desde tu portal y conservas acceso hasta el final del periodo pagado. Ver Política de Cancelación.'],
-    ['¿Los certificados son oficiales?', 'Emitimos un Certificado digital de finalización de Acorde Live. No es un título con validez oficial estatal.'],
-    ['¿Puedo cambiar de instrumento en el plan Estándar?', 'El plan Estándar da acceso a un instrumento principal. Puedes solicitar el cambio desde tu panel; puede haber una restricción de una vez por periodo.'],
-  ];
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqs.map(([q, a]) => ({
+    mainEntity: FAQS.map(([q, a]) => ({
       '@type': 'Question',
       name: q,
       acceptedAnswer: { '@type': 'Answer', text: a },
@@ -66,7 +61,7 @@ export function FaqPage() {
       <div className="container mx-auto px-4 py-12 max-w-3xl">
         <h1 className="text-4xl font-black text-white mb-8">Preguntas frecuentes</h1>
         <div className="space-y-4">
-          {faqs.map(([q, a]) => (
+          {FAQS.map(([q, a]) => (
             <details key={q} className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
               <summary className="cursor-pointer font-semibold text-white">{q}</summary>
               <p className="mt-3 text-white/70 text-sm">{a}</p>

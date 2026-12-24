@@ -17,18 +17,17 @@ import {
   useMyQuestions,
 } from '@/hooks/useTeacherQuestions';
 import { uploadCommunityImage } from '@/hooks/useCommunity';
+import { useUserInstrument } from '@/hooks/useUserInstrument';
+import { INSTRUMENTS, instrumentLabel } from '@/lib/instruments';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 
-const instrumentLabels: Record<Instrument, string> = {
-  guitar: 'Guitarra',
-  piano: 'Piano',
-  drums: 'Batería',
-};
 
 export const TeacherConsultSection = () => {
   const { user } = useAuth();
-  const [instrument, setInstrument] = useState<Instrument>('guitar');
+  const { data: userIns } = useUserInstrument();
+  const [picked, setInstrument] = useState<Instrument | null>(null);
+  const instrument = picked ?? ((userIns?.instrument ?? 'guitar') as Instrument);
   const [instructorId, setInstructorId] = useState<string>('any');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -82,7 +81,7 @@ export const TeacherConsultSection = () => {
           Pregunta al Maestro
         </h1>
         <p className="text-muted-foreground mt-1">
-          Envía tu duda a un instructor. Recibirás un email cuando responda.
+          Escribe tu duda y, si ayuda, adjunta una foto. Te avisamos aquí y por correo cuando te respondan.
         </p>
         <PracticeLink className="mt-4" />
       </header>
@@ -100,9 +99,7 @@ export const TeacherConsultSection = () => {
                 <Select value={instrument} onValueChange={(v) => { setInstrument(v as Instrument); setInstructorId('any'); }}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="guitar">Guitarra</SelectItem>
-                    <SelectItem value="piano">Piano</SelectItem>
-                    <SelectItem value="drums">Batería</SelectItem>
+                    {INSTRUMENTS.map((i) => <SelectItem key={i.id} value={i.id}>{i.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
@@ -182,7 +179,7 @@ export const TeacherConsultSection = () => {
                 <div>
                   <h3 className="font-semibold text-foreground">{q.title}</h3>
                   <p className="text-xs text-muted-foreground">
-                    {instrumentLabels[q.instrument]} ·{' '}
+                    {instrumentLabel(q.instrument)} ·{' '}
                     {formatDistanceToNow(new Date(q.created_at), { addSuffix: true, locale: es })}
                   </p>
                 </div>

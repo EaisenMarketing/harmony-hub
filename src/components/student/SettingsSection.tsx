@@ -20,6 +20,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { TIMEZONES } from '@/lib/schedule';
 
 export const SettingsSection = () => {
   const { user } = useAuth();
@@ -29,7 +30,7 @@ export const SettingsSection = () => {
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [timezone, setTimezone] = useState('America/Mexico_City');
+  const [timezone, setTimezone] = useState('America/Los_Angeles');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -38,7 +39,7 @@ export const SettingsSection = () => {
     if (profile) {
       setFullName(profile.full_name || '');
       setPhone(profile.phone || '');
-      setTimezone(profile.timezone || 'America/Mexico_City');
+      setTimezone(profile.timezone || 'America/Los_Angeles');
     }
   });
 
@@ -230,34 +231,23 @@ export const SettingsSection = () => {
                     id="phone"
                     value={phone || profile?.phone || ''}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+52 55 1234 5678"
+                    type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (555) 123-4567"
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="timezone">Zona Horaria</Label>
                   <Select 
-                    value={timezone || profile?.timezone || 'America/Mexico_City'} 
+                    value={timezone || profile?.timezone || 'America/Los_Angeles'} 
                     onValueChange={setTimezone}
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="America/Mexico_City">Ciudad de México</SelectItem>
-                      <SelectItem value="America/Monterrey">Monterrey</SelectItem>
-                      <SelectItem value="America/Tijuana">Tijuana</SelectItem>
-                      <SelectItem value="America/Cancun">Cancún</SelectItem>
-                      <SelectItem value="America/New_York">Nueva York (EST)</SelectItem>
-                      <SelectItem value="America/Chicago">Chicago (CST)</SelectItem>
-                      <SelectItem value="America/Denver">Denver (MST)</SelectItem>
-                      <SelectItem value="America/Los_Angeles">Los Ángeles (PST)</SelectItem>
-                      <SelectItem value="America/Anchorage">Alaska</SelectItem>
-                      <SelectItem value="Pacific/Honolulu">Hawái</SelectItem>
-                      <SelectItem value="America/Bogota">Bogotá</SelectItem>
-                      <SelectItem value="America/Lima">Lima</SelectItem>
-                      <SelectItem value="America/Santiago">Santiago</SelectItem>
-                      <SelectItem value="America/Buenos_Aires">Buenos Aires</SelectItem>
-                      <SelectItem value="Europe/Madrid">Madrid</SelectItem>
+                      {!TIMEZONES.some((z) => z.value === (timezone || profile?.timezone)) && (timezone || profile?.timezone) && (
+                        <SelectItem value={timezone || profile?.timezone || ''}>{timezone || profile?.timezone}</SelectItem>
+                      )}
+                      {TIMEZONES.map((z) => <SelectItem key={z.value} value={z.value}>{z.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>

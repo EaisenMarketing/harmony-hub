@@ -81,7 +81,7 @@ export const StudentHomework = () => {
                     <h3 className="font-semibold text-foreground">{t.title}</h3>
                     {t.due_at && (
                       <p className={`text-xs ${late ? 'text-destructive' : 'text-muted-foreground'}`}>
-                        {late ? 'Venció el' : 'Para el'} {new Date(t.due_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
+                        {late ? 'Venció el' : 'Para el'} {new Date(t.due_at).toLocaleDateString('es-US', { day: 'numeric', month: 'long' })}
                       </p>
                     )}
                   </div>

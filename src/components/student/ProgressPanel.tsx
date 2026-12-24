@@ -114,7 +114,7 @@ export const ProgressPanel = () => {
           <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${planInfo?.color ?? 'from-primary to-primary'} flex items-center justify-center shadow-lg text-2xl`}>
             {planInfo?.emoji}
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-[60%] md:min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-2xl md:text-3xl font-bold">Mi Progreso</h1>
               <Badge variant="secondary">{planInfo?.label}</Badge>
@@ -123,7 +123,7 @@ export const ProgressPanel = () => {
               Resumen personalizado de tu plan de {planInfo?.label}.
             </p>
           </div>
-          <Button onClick={handleDownloadPdf} variant="outline" className="gap-2 shrink-0">
+          <Button onClick={handleDownloadPdf} variant="outline" className="gap-2 shrink-0 max-md:w-full">
             <Download className="w-4 h-4" /> Descargar PDF
           </Button>
         </div>

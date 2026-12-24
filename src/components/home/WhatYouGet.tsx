@@ -42,14 +42,31 @@ const ProgressDemo = () => (
   </div>
 );
 
+const PracticeDemo = () => (
+  <div className="ui violet" data-ui>
+    <div className="bar"><span>Ejemplo de una práctica</span></div>
+    <div className="wave" aria-hidden="true">{[30, 55, 80, 45, 95, 60, 35, 75, 100, 65, 40, 85, 50, 70, 30, 60, 90, 45].map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
+    <div className="part">Tu maestro respondió</div>
+    <p className="reply">Muy bien el ritmo. En el cambio de Sol a Do adelanta el dedo anular y vuelve a grabarlo más lento.</p>
+  </div>
+);
+
+const CertificateDemo = () => (
+  <div className="ui green" data-ui>
+    <div className="diploma"><span>Certificado de finalización</span><b>Tu nombre</b><span>por terminar el curso</span><strong>Primeros acordes</strong><span>Acorde Live, California</span></div>
+  </div>
+);
+
 const photo = (src: string, alt: string, pos = '50% 50%') => <img src={src} alt={alt} loading="lazy" decoding="async" style={{ objectPosition: pos }} />;
 
 const ITEMS: { title: string; text: string; who: string; shot: ReactNode }[] = [
-  { title: 'Una clase en vivo cada semana', text: 'Te conectas por Zoom con un grupo de tu instrumento y tu nivel. El maestro te ve, te escucha y te corrige en el momento.', who: 'En todos los planes', shot: photo(clase, 'Alumno de guitarra en una clase en vivo por videollamada', '62% 40%') },
+  { title: 'Una clase en vivo cada semana', text: 'Te conectas por Zoom con otros alumnos de tu instrumento. El maestro te ve, te escucha y te corrige en el momento. Si faltas, ves la grabación.', who: 'En todos los planes', shot: photo(clase, 'Alumno de guitarra en una clase en vivo por videollamada', '62% 40%') },
   { title: 'Un maestro que resuelve tus dudas', text: 'Le escribes desde tu portal, adjuntas una foto si hace falta y te responde ahí mismo.', who: 'Pregunta al Maestro, en tu portal', shot: photo(maestro, 'Músico tocando guitarra acústica en un estudio', '52% 50%') },
+  { title: 'Mándale tu práctica a tu maestro', text: 'Te grabas tocando, la envías desde tu portal y tu maestro te escribe qué corregir.', who: 'En los planes Pro y Premium', shot: <PracticeDemo /> },
   { title: 'Material para repetir a tu ritmo', text: 'Lecciones en video y material de tu instrumento, disponibles a cualquier hora del día.', who: 'En todos los planes', shot: photo(estudio, 'Guitarrista practicando de noche en un estudio', '72% 50%') },
   { title: 'Tus canciones con sus acordes', text: 'Sube una canción y Acorde AI te entrega un chart con acordes y secciones. Cambia el tono y pruébalo aquí.', who: 'Herramientas de Acorde AI según tu plan', shot: <ChartDemo /> },
-  { title: 'Un avance que puedes ver', text: 'Cada lección terminada suma. En tu portal ves tus lecciones, tus horas de práctica y los días que llevas seguidos.', who: 'Seguimiento en todos los planes', shot: <ProgressDemo /> },
+  { title: 'Un avance que puedes ver', text: 'Cada lección terminada suma. En tu portal ves tus lecciones, tus horas de práctica y los días que llevas seguidos.', who: 'En todos los planes', shot: <ProgressDemo /> },
+  { title: 'Un certificado al terminar', text: 'Completas todas las lecciones de un curso y recibes tu certificado digital para descargar y compartir.', who: 'En todos los planes', shot: <CertificateDemo /> },
 ];
 
 export function WhatYouGet() {

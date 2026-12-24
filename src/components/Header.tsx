@@ -13,7 +13,6 @@ const navItems = [
 
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -26,18 +25,18 @@ export function Header() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`app-bar fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled
-          ? 'bg-premium-dark/95 backdrop-blur-xl shadow-lg'
-          : 'bg-transparent'
+          ? 'bg-black lg:bg-premium-dark/95 lg:backdrop-blur-xl lg:shadow-lg'
+          : 'bg-black lg:bg-transparent'
       }`}
     >
       <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-14 lg:h-20">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group">
-            <img decoding="async" src={logo} alt="Acorde Live" className="w-10 h-10 rounded-xl object-cover" width="40" height="40" />
-            <span className="text-xl font-bold text-white hidden sm:block">
+            <span className="brand-mark h-9 w-9 rounded-lg lg:h-10 lg:w-10"><img decoding="async" src={logo} alt="" width="40" height="40" /></span>
+            <span className="text-lg lg:text-xl font-bold text-white">
               Acorde Live
             </span>
           </Link>
@@ -72,49 +71,12 @@ export function Header() {
             </Link>
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-2 text-white hover:bg-white/10 rounded-lg transition-colors"
-            aria-label={isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-          >
-            <span className="block h-6 w-6 text-2xl leading-6">{isMobileMenuOpen ? '×' : '☰'}</span>
-          </button>
+          {/* En el teléfono, el resto está en la barra de abajo */}
+          <Link to="/auth" className="phone-login lg:hidden inline-flex h-9 items-center rounded-full bg-[#7ce38b] px-4 text-sm font-bold text-black active:opacity-70">
+            Entrar
+          </Link>
         </div>
       </div>
-
-      {/* Mobile Menu */}
-      {isMobileMenuOpen && (
-        <div className="lg:hidden bg-premium-dark/98 backdrop-blur-xl border-t border-white/10">
-          <div className="container mx-auto px-4 py-4">
-            <nav className="flex flex-col gap-2">
-              {navItems.map((item) => (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="px-4 py-3 text-base font-medium text-white/80 hover:text-white transition-colors rounded-lg hover:bg-white/10"
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <div className="flex flex-col gap-2 mt-4 pt-4 border-t border-white/10">
-                <Link to="/auth" onClick={() => setIsMobileMenuOpen(false)} className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white">
-                  Acceso
-                </Link>
-                <Link to="/ser-maestro" onClick={() => setIsMobileMenuOpen(false)} className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-white/10 px-4 text-sm font-semibold text-white/80">
-                  Ser instructor
-                </Link>
-                <Link to="/precios" onClick={() => setIsMobileMenuOpen(false)}>
-                  <span className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-emerald-500 px-4 text-sm font-semibold text-white">
-                    Ver planes
-                  </span>
-                </Link>
-              </div>
-            </nav>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

@@ -15,12 +15,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useInstructorProfile } from '@/hooks/useInstructorData';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import type { NavItem } from '@/components/shell/nav';
 
-const navigation = [
-  { name: 'Dashboard', href: '/instructor', icon: LayoutDashboard },
-  { name: 'Mis Alumnos', href: '/instructor/alumnos', icon: Users },
-  { name: 'Mis Cursos', href: '/instructor/cursos', icon: BookOpen },
-  { name: 'Mis Clases', href: '/instructor/clases', icon: Video },
+export const instructorNav: NavItem[] = [
+  { name: 'Inicio', href: '/instructor', icon: LayoutDashboard },
+  { name: 'Mis Alumnos', short: 'Alumnos', href: '/instructor/alumnos', icon: Users },
+  { name: 'Mis Cursos', short: 'Cursos', href: '/instructor/cursos', icon: BookOpen },
+  { name: 'Mis Clases', short: 'Clases', href: '/instructor/clases', icon: Video },
   { name: 'Prácticas', href: '/instructor/practicas', icon: Mic },
   { name: 'Consultas', href: '/instructor/consultas', icon: MessageCircleQuestion },
 ];
@@ -82,7 +83,7 @@ export const InstructorSidebar = () => {
 
       {/* Navigation */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {navigation.map((item) => {
+        {instructorNav.map((item) => {
           const isActive = location.pathname === item.href || 
             (item.href !== '/instructor' && location.pathname.startsWith(item.href));
           return (

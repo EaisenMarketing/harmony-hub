@@ -30,7 +30,7 @@ const TeacherApplicationPage = () => {
     presentation_video_url: '',
     sample_class_url: '',
     availability: '',
-    timezone: 'America/New_York',
+    timezone: 'America/Los_Angeles',
     accepted: false,
   });
 
@@ -97,7 +97,7 @@ const TeacherApplicationPage = () => {
           </div>
           <h1 className="text-3xl md:text-4xl font-bold">Aplica como Maestro</h1>
           <p className="text-muted-foreground max-w-xl mx-auto">
-            Únete a Acorde Live y enseña música a estudiantes de toda Latinoamérica. Clases en vivo por Zoom, herramientas
+            Únete a Acorde Live y enseña música en español a alumnos de Estados Unidos y otros países. Clases en vivo por Zoom, herramientas
             de IA, y una comunidad activa de aprendizaje.
           </p>
         </div>
@@ -135,7 +135,7 @@ const TeacherApplicationPage = () => {
                   </div>
                   <div>
                     <Label>Teléfono</Label>
-                    <Input value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="+52 55..." />
+                    <Input value={form.phone} onChange={(e) => update('phone', e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (555) 123-4567" />
                   </div>
                   <div>
                     <Label>Instrumento principal *</Label>

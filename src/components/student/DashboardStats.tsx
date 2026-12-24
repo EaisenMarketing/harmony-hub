@@ -11,14 +11,14 @@ interface DashboardStatsProps {
 export const DashboardStats = ({ completedLessons, totalHours, certificates, streak }: DashboardStatsProps) => {
   const stats = [
     {
-      label: 'Lecciones Completadas',
+      label: 'Lecciones',
       value: completedLessons,
       icon: BookOpen,
       color: 'text-primary',
       bgColor: 'bg-primary/10',
     },
     {
-      label: 'Horas de Práctica',
+      label: 'Horas',
       value: totalHours,
       icon: Clock,
       color: 'text-secondary',
@@ -32,7 +32,7 @@ export const DashboardStats = ({ completedLessons, totalHours, certificates, str
       bgColor: 'bg-amber-500/10',
     },
     {
-      label: 'Racha de Días',
+      label: 'Días seguidos',
       value: streak,
       icon: Flame,
       color: 'text-orange-500',
@@ -41,16 +41,16 @@ export const DashboardStats = ({ completedLessons, totalHours, certificates, str
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-4 gap-2 md:grid-cols-2 md:gap-4 lg:grid-cols-4">
       {stats.map((stat) => (
         <Card key={stat.label} className="border-border/50 hover:shadow-md transition-shadow">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className={`p-3 rounded-xl ${stat.bgColor}`}>
+          <CardContent className="p-3 text-center md:text-left md:p-4 md:flex md:items-center md:gap-4">
+            <div className={`hidden md:block p-3 rounded-xl ${stat.bgColor}`}>
               <stat.icon className={`w-6 h-6 ${stat.color}`} />
             </div>
             <div>
               <p className="text-2xl font-bold text-foreground">{stat.value}</p>
-              <p className="text-sm text-muted-foreground">{stat.label}</p>
+              <p className="text-[11px] leading-tight md:text-sm text-muted-foreground">{stat.label}</p>
             </div>
           </CardContent>
         </Card>

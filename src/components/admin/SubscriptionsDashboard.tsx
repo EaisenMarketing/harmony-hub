@@ -129,7 +129,7 @@ export const SubscriptionsDashboard = () => {
                           {r.status}
                         </Badge>
                       </td>
-                      <td className="py-2 pr-4">{new Date(r.ends_at).toLocaleDateString('es-MX')}</td>
+                      <td className="py-2 pr-4">{new Date(r.ends_at).toLocaleDateString('es-US')}</td>
                     </tr>
                   ))}
                   {!data.rows.length && (

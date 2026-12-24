@@ -82,7 +82,7 @@ export const MembershipSection = () => {
             )}
             {ent.status === 'active' && !viaStudio && ent.current_period_end && (
               <p className="text-sm text-muted-foreground mt-3">
-                Próximo cobro: {new Date(ent.current_period_end).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}
+                Próximo cobro: {new Date(ent.current_period_end).toLocaleDateString('es-US', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             )}
           </div>

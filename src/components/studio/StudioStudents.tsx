@@ -86,7 +86,7 @@ export const StudioStudents = ({ account }: { account: TeacherAccount }) => {
         'Lecciones completadas': s.student_user_id ? progress?.get(s.student_user_id)?.completed ?? 0 : 0,
         'Última actividad': s.student_user_id
           ? progress?.get(s.student_user_id)?.last
-            ? new Date(progress!.get(s.student_user_id!)!.last!).toLocaleDateString('es-MX')
+            ? new Date(progress!.get(s.student_user_id!)!.last!).toLocaleDateString('es-US')
             : ''
           : '',
       })),
@@ -359,7 +359,7 @@ export const StudioStudents = ({ account }: { account: TeacherAccount }) => {
                     {INSTRUMENT_PLANS.find((i) => i.id === s.instrument)?.label ?? 'Sin definir'}
                   </p>
                   <p>Lecciones completadas: {p?.completed ?? 0}</p>
-                  {p?.last && <p>Última actividad: {new Date(p.last).toLocaleDateString('es-MX')}</p>}
+                  {p?.last && <p>Última actividad: {new Date(p.last).toLocaleDateString('es-US')}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Button size="sm" onClick={() => setDetail(s)}>

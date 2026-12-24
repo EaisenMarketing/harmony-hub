@@ -1,5 +1,5 @@
-import React, { Suspense, lazy, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import React, { Suspense, lazy, useEffect, type ReactNode } from "react";
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 import Index from "./pages/Index";
 import AuthLinkRedirect from "@/components/auth/AuthLinkRedirect";
 
@@ -63,8 +63,19 @@ const S = (name: 'AboutPage'|'FaqPage'|'TermsPage'|'PrivacyPage'|'CancelPolicyPa
   return <Cmp />;
 };
 
+/** Cada pantalla nueva empieza arriba; al volver atrás se respeta dónde estabas. */
+const ScrollToTop = () => {
+  const { pathname, hash } = useLocation();
+  const type = useNavigationType();
+  useEffect(() => {
+    if (type !== "POP" && !hash) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, hash, type]);
+  return null;
+};
+
 const App = () => (
   <BrowserRouter>
+    <ScrollToTop />
     <AuthLinkRedirect>
       <Suspense fallback={<PageFallback />}>
         <Routes>

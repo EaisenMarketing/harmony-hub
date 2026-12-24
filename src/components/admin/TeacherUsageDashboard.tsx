@@ -77,8 +77,8 @@ export const TeacherUsageDashboard = () => {
       'Lecciones completadas (rango)': r.lessons_completed,
       'Tareas (rango)': r.assignments,
       'Tareas atendidas (rango)': r.assignments_completed,
-      'Última actividad': r.last_activity ? new Date(r.last_activity).toLocaleDateString('es-MX') : '',
-      'Alta del estudio': new Date(r.created_at).toLocaleDateString('es-MX'),
+      'Última actividad': r.last_activity ? new Date(r.last_activity).toLocaleDateString('es-US') : '',
+      'Alta del estudio': new Date(r.created_at).toLocaleDateString('es-US'),
     }));
     downloadCsv(`uso-maestros-${effFrom ?? 'inicio'}_${effTo ?? today()}`, payload);
     toast.success('CSV descargado');
@@ -230,7 +230,7 @@ export const TeacherUsageDashboard = () => {
                   { l: 'Tareas atendidas', v: r.assignments_completed },
                   {
                     l: 'Última actividad',
-                    v: r.last_activity ? new Date(r.last_activity).toLocaleDateString('es-MX') : 'Sin actividad',
+                    v: r.last_activity ? new Date(r.last_activity).toLocaleDateString('es-US') : 'Sin actividad',
                   },
                 ].map((x) => (
                   <div key={x.l} className="rounded-lg bg-white/[0.03] border border-white/5 p-2">

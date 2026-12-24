@@ -24,14 +24,11 @@ import {
 import { useAdminLiveClasses, useDeleteLiveClass } from '@/hooks/useAdminData';
 import { LiveClassForm } from './LiveClassForm';
 import { useToast } from '@/hooks/use-toast';
+import { INSTRUMENT_EMOJI } from '@/lib/instruments';
+import { classPlanLabel } from '@/lib/live-classes';
+import { RecordingButton } from '@/components/live/RecordingButton';
 import { format, isPast, isFuture } from 'date-fns';
 import { es } from 'date-fns/locale';
-
-const instrumentEmojis: Record<string, string> = {
-  guitar: '🎸',
-  piano: '🎹',
-  drums: '🥁',
-};
 
 export const LiveClassesTable = () => {
   const { data: classes = [], isLoading } = useAdminLiveClasses();
@@ -81,7 +78,7 @@ export const LiveClassesTable = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-xl">{cls.instrument ? instrumentEmojis[cls.instrument] : '🎵'}</span>
+                        <span className="text-xl">{cls.instrument ? INSTRUMENT_EMOJI[cls.instrument] : '🎵'}</span>
                         <p className="font-medium text-foreground leading-tight truncate">{cls.title}</p>
                       </div>
                       <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{cls.description}</p>
@@ -98,10 +95,11 @@ export const LiveClassesTable = () => {
                   <div className="grid grid-cols-2 gap-2 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{format(scheduledDate, "d MMM yyyy", { locale: es })}</span>
                     <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" />{format(scheduledDate, 'HH:mm')} · {cls.duration_minutes} min</span>
-                    <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{cls.live_class_registrations?.length || 0}/{cls.max_attendees}</span>
-                    <Badge variant="outline" className="w-fit capitalize">{cls.required_plan}</Badge>
+                    <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{cls.registered_count}/{cls.max_attendees}</span>
+                    <Badge variant="outline" className="w-fit">{classPlanLabel(cls.required_plan)}</Badge>
                   </div>
 
+                  {isPassed && <RecordingButton id={cls.id} url={cls.recording_url} className="w-full" />}
                   <Button variant="outline" size="sm" className="w-full text-destructive" onClick={() => setDeleteId(cls.id)}>
                     <Trash2 className="w-4 h-4 mr-2" />
                     Eliminar
@@ -159,18 +157,18 @@ export const LiveClassesTable = () => {
                     </TableCell>
                     <TableCell>
                       <span className="text-xl">
-                        {cls.instrument ? instrumentEmojis[cls.instrument] : '🎵'}
+                        {cls.instrument ? INSTRUMENT_EMOJI[cls.instrument] : '🎵'}
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="capitalize">
-                        {cls.required_plan}
+                      <Badge variant="outline">
+                        {classPlanLabel(cls.required_plan)}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <Users className="w-4 h-4 text-muted-foreground" />
-                        <span>{cls.live_class_registrations?.length || 0}</span>
+                        <span>{cls.registered_count}</span>
                         <span className="text-muted-foreground">/ {cls.max_attendees}</span>
                       </div>
                     </TableCell>
@@ -183,7 +181,8 @@ export const LiveClassesTable = () => {
                         <Badge className="bg-amber-500/20 text-amber-600">En curso</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right whitespace-nowrap">
+                      {isPassed && <RecordingButton id={cls.id} url={cls.recording_url} />}
                       <Button
                         variant="ghost"
                         size="sm"

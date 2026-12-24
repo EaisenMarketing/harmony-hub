@@ -28,11 +28,11 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
     aiToolLimit: 1,
     features: [
       '1 instrumento',
-      '1 clase grupal en vivo semanal',
-      'Contenido del instrumento seleccionado',
-      'Material educativo',
+      '1 clase en vivo por semana, con grabación',
+      'Lecciones y material de tu instrumento',
+      'Pregunta al Maestro',
       '1 herramienta de Acorde AI',
-      'Seguimiento básico del progreso',
+      'Tu progreso y certificado por curso',
     ],
   },
   {
@@ -44,14 +44,14 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
     aiToolLimit: 3,
     features: [
       '1 instrumento',
-      '1 clase grupal en vivo semanal',
-      'Contenido del instrumento seleccionado',
-      'Material educativo',
-      'Hasta 3 herramientas de Acorde AI',
-      'Envío de prácticas',
-      'Retroalimentación del maestro',
+      '1 clase en vivo por semana, con grabación',
+      'Lecciones y material de tu instrumento',
+      'Pregunta al Maestro',
+      '3 herramientas de Acorde AI',
+      'Envío de prácticas con respuesta del maestro',
       'Contenido avanzado',
-      'Seguimiento avanzado del progreso',
+      'Comunidad de alumnos',
+      'Tu progreso y certificado por curso',
     ],
   },
   {
@@ -62,14 +62,14 @@ export const MEMBERSHIP_PLANS: MembershipPlan[] = [
     aiToolLimit: null,
     features: [
       '1 instrumento',
-      '1 clase grupal en vivo semanal',
-      'Acceso al contenido de ese instrumento',
-      'Material educativo',
+      '1 clase en vivo por semana, con grabación',
+      'Lecciones y material de tu instrumento',
+      'Pregunta al Maestro',
       'Todas las herramientas de Acorde AI',
-      'Envío de prácticas',
-      'Retroalimentación prioritaria',
+      'Envío de prácticas con respuesta prioritaria',
       'Contenido avanzado',
-      'Seguimiento premium del progreso',
+      'Comunidad de alumnos',
+      'Tu progreso y certificado por curso',
     ],
   },
 ];
@@ -117,7 +117,7 @@ export const browserTimezone = () => {
 export const formatInTimezone = (iso: string | Date, timezone?: string | null) => {
   const tz = timezone || browserTimezone();
   const d = typeof iso === 'string' ? new Date(iso) : iso;
-  return new Intl.DateTimeFormat('es-MX', {
+  return new Intl.DateTimeFormat('es-US', {
     weekday: 'long', day: 'numeric', month: 'long',
     hour: 'numeric', minute: '2-digit', timeZone: tz, timeZoneName: 'short',
   }).format(d);
@@ -141,7 +141,7 @@ export const trialEndCopy = (planKey: PlanKeyNew, endsAt?: string | Date | null)
   const plan = MEMBERSHIP_PLAN_MAP[planKey];
   const after = `Después tú decides si sigues con el plan ${plan.name} por ${formatMoney(plan.priceUsd)}/mes.`;
   if (!endsAt) return after;
-  const date = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' }).format(new Date(endsAt));
+  const date = new Intl.DateTimeFormat('es-US', { day: 'numeric', month: 'long' }).format(new Date(endsAt));
   return `Tu prueba termina el ${date}. ${after}`;
 };
 

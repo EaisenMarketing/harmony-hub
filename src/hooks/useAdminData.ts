@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
+import { weeklyDates, type ManagedLiveClass } from '@/lib/live-classes';
 
 export const useIsAdmin = () => {
   const { user } = useAuth();
@@ -193,15 +194,12 @@ export const useAdminLiveClasses = () => {
     queryKey: ['admin-live-classes'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('live_classes')
-        .select(`
-          *,
-          live_class_registrations (id)
-        `)
+        .from('live_classes_with_zoom')
+        .select('*')
         .order('scheduled_at', { ascending: true });
 
       if (error) throw error;
-      return data;
+      return (data ?? []) as unknown as ManagedLiveClass[];
     },
   });
 };
@@ -211,15 +209,12 @@ export const useCreateLiveClass = () => {
   const { user } = useAuth();
 
   return useMutation({
-    mutationFn: async (liveClass: Omit<TablesInsert<'live_classes'>, 'instructor_id'>) => {
-      const { data, error } = await supabase
+    mutationFn: async ({ weeks = 1, ...liveClass }: Omit<TablesInsert<'live_classes'>, 'instructor_id'> & { weeks?: number }) => {
+      const { error } = await supabase
         .from('live_classes')
-        .insert({ ...liveClass, instructor_id: user?.id })
-        .select()
-        .single();
+        .insert(weeklyDates(liveClass.scheduled_at, weeks).map((scheduled_at) => ({ ...liveClass, scheduled_at, instructor_id: user?.id })));
 
       if (error) throw error;
-      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-live-classes'] });

@@ -1,13 +1,12 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom';
-import logo from '@/assets/logo.webp';
-import { ListMusic, Loader2, LogOut } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { ListMusic, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { StudentSidebar } from '@/components/student/StudentSidebar';
+import { StudentSidebar, studentNav } from '@/components/student/StudentSidebar';
 import { DashboardStats } from '@/components/student/DashboardStats';
 import { ActiveCourses } from '@/components/student/ActiveCourses';
-import { ClassCalendar } from '@/components/student/ClassCalendar';
+import { NextClassCard } from '@/components/student/NextClassCard';
 import { CertificatesSection } from '@/components/student/CertificatesSection';
 import { CoursesSection } from '@/components/student/CoursesSection';
 import { CalendarSection } from '@/components/student/CalendarSection';
@@ -46,11 +45,14 @@ import {
   useStudentStats
 } from '@/hooks/useStudentData';
 import { MobileBottomNav } from '@/components/student/MobileBottomNav';
+import { AppBar } from '@/components/shell/AppBar';
+import { InstallHint } from '@/components/shell/InstallHint';
+import { activeItem, backTo } from '@/components/shell/nav';
 
 const ChartsSection = lazy(() => import('@/components/chart/ChartsSection'));
 
 const StudentPortal = () => {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -92,7 +94,8 @@ const StudentPortal = () => {
     return 'Buenas noches';
   };
 
-  const currentPath = location.pathname;
+  const currentPath = location.pathname.replace(/\/$/, '');
+  const isHome = currentPath === '/portal';
 
   const renderContent = () => {
     switch (currentPath) {
@@ -132,7 +135,7 @@ const StudentPortal = () => {
             <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <h1 className="text-2xl lg:text-3xl font-bold text-foreground">
-                  {greeting()}, {profile?.full_name?.split(' ')[0] || 'Estudiante'}! 👋
+                  {greeting()}, {profile?.full_name?.split(' ')[0] || 'estudiante'}
                 </h1>
                 <p className="text-muted-foreground mt-1">
                   {instrumentLabel
@@ -140,7 +143,7 @@ const StudentPortal = () => {
                     : 'Continúa donde lo dejaste y alcanza tus metas musicales.'}
                 </p>
               </div>
-              <div className="flex gap-2 flex-wrap items-center">
+              <div className="tool-grid flex gap-2 flex-wrap items-center">
                 <span className="hidden md:inline-flex">
                   <NotificationBell />
                 </span>
@@ -191,13 +194,14 @@ const StudentPortal = () => {
               </div>
             </header>
 
+            <InstallHint />
             <TrialBanner />
             <MyTeacherBanner />
 
-
-
             {/* Continuar donde lo dejé */}
             <ContinueWatchingButton />
+
+            <NextClassCard classes={classes} isLoading={classesLoading} />
 
             {/* Stats */}
             <DashboardStats
@@ -210,9 +214,6 @@ const StudentPortal = () => {
             {/* Active Courses */}
             <ActiveCourses courses={courses} isLoading={coursesLoading} />
 
-            {/* Calendar & Upcoming Classes */}
-            <ClassCalendar classes={classes} isLoading={classesLoading} />
-
             {/* Certificates */}
             <CertificatesSection />
           </>
@@ -224,28 +225,12 @@ const StudentPortal = () => {
     <div className="min-h-screen bg-background flex">
       <StudentSidebar />
       
-      <main className="flex-1 overflow-y-auto">
-        {/* Mobile top header with logout */}
-        <div className="sticky top-0 z-40 flex items-center justify-between px-4 pt-12 pb-3 bg-background/95 backdrop-blur-sm border-b border-border md:hidden">
-          <Link to="/" className="flex items-center gap-2">
-            <img loading="lazy" decoding="async" src={logo} alt="Acorde Live" className="w-8 h-8 rounded-lg object-cover" />
-            <span className="font-bold text-foreground">Acorde Live</span>
-          </Link>
-          <div className="flex items-center gap-1">
-            <NotificationBell className="text-muted-foreground" />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground gap-2"
-              onClick={signOut}
-            >
-              <LogOut className="w-4 h-4" />
-              Salir
-            </Button>
-          </div>
-        </div>
+      <main className="flex-1 min-w-0 overflow-x-clip">
+        <AppBar title={isHome ? 'Acorde Live' : activeItem(currentPath, studentNav)?.name ?? 'Acorde Live'} back={backTo('portal', currentPath)}>
+          <NotificationBell className="text-white shrink-0" />
+        </AppBar>
 
-        <div className="max-w-6xl mx-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8 pb-24 md:pb-8">
+        <div className={`max-w-6xl mx-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8 pb-tabs md:pb-8${isHome ? '' : ' app-section'}`}>
           {renderContent()}
         </div>
       </main>

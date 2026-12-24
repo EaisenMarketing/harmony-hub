@@ -84,7 +84,7 @@ export const StudioOnboarding = ({ initialPlan }: { initialPlan?: TeacherPlanId 
 
           <div className="space-y-2">
             <Label>Teléfono / WhatsApp (opcional)</Label>
-            <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+52 ..." />
+            <Input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (555) 123-4567" />
           </div>
 
           <div className="space-y-2">

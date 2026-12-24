@@ -27,7 +27,7 @@ export const studioNav = [
   { name: 'Tareas', short: 'Tareas', href: '/estudio/tareas', icon: ClipboardList },
   { name: 'Prácticas', short: 'Prácticas', href: '/estudio/practicas', icon: Mic },
   { name: 'Avisos', short: 'Avisos', href: '/estudio/avisos', icon: Bell },
-  { name: 'Herramientas IA', short: 'IA', href: '/estudio/herramientas', icon: Sparkles },
+  { name: 'Herramientas IA', short: 'Herramientas', href: '/estudio/herramientas', icon: Sparkles },
   { name: 'Configuración', short: 'Ajustes', href: '/estudio/configuracion', icon: Settings },
 ];
 

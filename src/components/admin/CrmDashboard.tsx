@@ -36,6 +36,7 @@ import {
   BarChart,
   Bar,
 } from 'recharts';
+import { whatsappUrl } from '@/lib/phone';
 
 type UnifiedLead = {
   id: string;
@@ -81,7 +82,7 @@ const statusClass = (s: string) => {
 };
 
 const fmtDate = (d: string) =>
-  new Date(d).toLocaleDateString('es-MX', {
+  new Date(d).toLocaleDateString('es-US', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -210,13 +211,13 @@ export const CrmDashboard = () => {
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(Date.now() - i * 86400000);
       buckets.push({
-        date: d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }),
+        date: d.toLocaleDateString('es-US', { day: '2-digit', month: 'short' }),
         leads: 0,
       });
     }
     const idx = new Map(buckets.map((b, i) => [b.date, i]));
     inRange.forEach((l) => {
-      const key = new Date(l.created_at).toLocaleDateString('es-MX', {
+      const key = new Date(l.created_at).toLocaleDateString('es-US', {
         day: '2-digit',
         month: 'short',
       });
@@ -450,7 +451,7 @@ export const CrmDashboard = () => {
                 </a>
                 {l.phone && (
                   <a
-                    href={`https://wa.me/${l.phone.replace(/\D/g, '')}`}
+                    href={whatsappUrl(l.phone)}
                     target="_blank"
                     rel="noreferrer"
                     className="flex items-center gap-2 text-muted-foreground hover:text-primary"

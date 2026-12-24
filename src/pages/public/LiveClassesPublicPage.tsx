@@ -4,6 +4,7 @@ import { PublicLayout } from '@/components/public/PublicLayout';
 import { Seo } from '@/lib/seo';
 import { supabase } from '@/integrations/supabase/client';
 import { instrumentLabel } from '@/lib/instruments';
+import { classPlanLabel } from '@/lib/live-classes';
 import { formatClassSchedule, SCHOOL_TIMEZONE_LABEL } from '@/lib/schedule';
 
 interface LiveClass {
@@ -44,7 +45,7 @@ export default function LiveClassesPublicPage() {
       <div className="container mx-auto px-4 py-12">
         <h1 className="text-4xl md:text-5xl font-black text-white mb-4">Clases en vivo</h1>
         <p className="text-white/60 max-w-2xl mb-10">
-          Clases semanales por Zoom con maestros reales. Los horarios se publican en hora de Estados Unidos ({SCHOOL_TIMEZONE_LABEL}) y se muestran convertidos a tu zona horaria. Para asistir necesitas una suscripción activa.
+          Clases semanales por Zoom con maestros reales. La escuela está en {SCHOOL_TIMEZONE_LABEL}; aquí ves cada clase en tu zona horaria. Para asistir necesitas una suscripción activa.
         </p>
 
         {loading ? (
@@ -60,8 +61,8 @@ export default function LiveClassesPublicPage() {
               return (
                 <div key={c.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                   <div>
-                    <div className="text-xs uppercase tracking-wider text-white/40 mb-1">
-                      {instrumentLabel(c.instrument)} · Plan {c.required_plan ?? 'basic'}+
+                    <div className="text-sm text-white/60 mb-1">
+                      {instrumentLabel(c.instrument)}, {classPlanLabel(c.required_plan).toLowerCase()}
                     </div>
                     <h2 className="text-lg font-semibold text-white">{c.title}</h2>
                     <div className="text-sm text-white/60 mt-1">

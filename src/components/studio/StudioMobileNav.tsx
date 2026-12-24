@@ -1,37 +1,28 @@
-import { Link, useLocation } from 'react-router-dom';
-import { cn } from '@/lib/utils';
-import { studioNav, isStudioActive } from './StudioSidebar';
+import { Home, LogOut } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { AppTabs } from '@/components/shell/AppTabs';
+import { PHONE_TABS } from '@/components/shell/nav';
+import { SheetAction } from '@/components/shell/SheetAction';
+import { studioNav } from './StudioSidebar';
 
+const pick = PHONE_TABS.estudio;
+const tabs = pick.map((h) => studioNav.find((i) => i.href === h)!);
+const more = studioNav.filter((i) => !pick.includes(i.href));
+
+/** Navegación del teléfono. */
 export const StudioMobileNav = () => {
-  const { pathname } = useLocation();
-  const items = studioNav.slice(0, 5);
-
+  const { signOut } = useAuth();
   return (
-    <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-premium-dark/85 backdrop-blur-xl"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-    >
-      <ul className="grid grid-cols-5">
-        {items.map((item) => {
-          const active = isStudioActive(pathname, item.href);
-          return (
-            <li key={item.href}>
-              <Link
-                to={item.href}
-                className={cn(
-                  'flex flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition-colors',
-                  active ? 'text-primary' : 'text-white/60 hover:text-white',
-                )}
-              >
-                <item.icon
-                  className={cn('w-5 h-5', active && 'drop-shadow-[0_0_6px_hsl(var(--primary))]')}
-                />
-                <span>{item.short}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <AppTabs
+      tabs={tabs}
+      more={more}
+      className="md:hidden"
+      actions={(close) => (
+        <>
+          <SheetAction icon={Home} to="/portal" onClick={close}>Ir al portal de alumno</SheetAction>
+          <SheetAction icon={LogOut} onClick={() => { close(); signOut(); }}>Cerrar sesión</SheetAction>
+        </>
+      )}
+    />
   );
 };

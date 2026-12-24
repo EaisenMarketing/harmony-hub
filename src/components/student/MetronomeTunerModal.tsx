@@ -217,7 +217,7 @@ export const MetronomeTunerModal = () => {
         <Button variant="outline" size="sm" className="gap-2">
           <Timer className="w-4 h-4" />
           <span className="hidden sm:inline">Metrónomo / Afinador</span>
-          <span className="sm:hidden">Tempo</span>
+          <span className="sm:hidden">Metrónomo y afinador</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">

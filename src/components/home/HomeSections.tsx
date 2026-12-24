@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { instrumentLabel } from '@/lib/instruments';
 import { formatClassSchedule } from '@/lib/schedule';
 import { MEMBERSHIP_PLANS, TRIAL_DAYS, TRIAL_DISCLAIMER } from '@/lib/membership';
+import { FAQS } from '@/lib/faqs';
 import clase from '@/assets/home/clase-en-vivo.webp';
 import estudio from '@/assets/producer-studio.webp';
 import musico from '@/assets/hero-musician.webp';
@@ -21,7 +22,7 @@ export const Hero = () => (
         <span className="line">con maestros en vivo</span>
       </h1>
       <div className="under">
-        <p>Escuela de música online en español: clases por Zoom, un maestro que te corrige y herramientas para practicar.</p>
+        <p>Escuela de música online en español, desde California. Clases por Zoom, un maestro que te corrige y herramientas para practicar.</p>
         <div className="act">
           <Link to="/empezar" className="btn-home">Empezar {TRIAL_DAYS} días gratis</Link>
           <small>Sin tarjeta y sin cobros automáticos</small>
@@ -33,10 +34,10 @@ export const Hero = () => (
 );
 
 const WEEK = [
-  ['Clase en vivo', 'Te conectas por Zoom y tocas con tu grupo y tu maestro.'],
+  ['Clase en vivo', 'Te conectas por Zoom con tu maestro y otros alumnos de tu instrumento.'],
   ['Practicas', 'Repasas con tus lecciones, el metrónomo y el afinador.'],
   ['Te grabas', 'Acorde AI te escucha y te dice qué mejorar.'],
-  ['Preguntas', 'Tu maestro responde tus dudas antes de la siguiente clase.'],
+  ['Preguntas', 'Le escribes a tu maestro y te responde en tu portal.'],
 ];
 
 export const Week = () => (
@@ -47,7 +48,7 @@ export const Week = () => (
         <li key={t} data-in style={at(i)}>{i === 0 && <img src={clase} alt="" loading="lazy" decoding="async" />}<h3>{t}</h3><p>{d}</p></li>
       ))}
     </ol>
-    <p style={{ marginTop: '1.25rem', color: 'var(--soft)' }}>Las herramientas de Acorde AI dependen de tu plan.</p>
+    <p style={{ marginTop: '1.25rem', color: 'var(--soft)' }}>Las herramientas de Acorde AI dependen de tu plan. Si faltas a una clase, ves la grabación.</p>
   </section>
 );
 
@@ -141,20 +142,12 @@ export const Plans = () => (
   </section>
 );
 
-const FAQS = [
-  ['¿Necesito experiencia previa para tomar los cursos?', 'No, tenemos cursos diseñados para todos los niveles. Nuestro programa de nivel básico está pensado para principiantes absolutos, donde aprenderás desde cómo sostener tu instrumento hasta tocar tus primeras canciones.'],
-  ['¿Las clases en vivo quedan grabadas?', 'Sí, todas las clases en vivo por Zoom quedan grabadas y disponibles en tu cuenta dentro de las 24 horas siguientes. Podrás verlas las veces que quieras durante tu suscripción activa.'],
-  ['¿Puedo cancelar mi suscripción cuando quiera?', 'Absolutamente. No hay contratos ni compromisos a largo plazo. Puedes cancelar tu suscripción en cualquier momento desde tu panel de cuenta.'],
-  ['¿En qué horario son las clases en vivo?', 'La escuela opera desde Estados Unidos, así que los horarios se publican en hora del Este (ET). En tu panel y en el calendario cada clase se convierte automáticamente a la zona horaria de tu país o estado (Ciudad de México, Bogotá, Los Ángeles, etc.).'],
-  ['¿Recibo certificado al completar un curso?', 'Sí. Al completar un curso recibes un certificado digital de finalización de Acorde Live, que puedes compartir en redes sociales. No es un título con validez oficial.'],
-];
-
 export const Faq = () => (
   <section id="faq" className="faq" aria-labelledby="faq-t">
     <div className="wrap grid">
       <div className="side">
         <h2 id="faq-t" data-in>Preguntas y respuestas</h2>
-        <p data-in style={at(1)}>¿Te quedó una duda? Escríbenos y te contestamos.</p>
+        <p data-in style={at(1)}>¿Te quedó una duda? Escríbenos: estamos en California y te contestamos en español.</p>
         <a href="mailto:hola@acordelive.com" className="btn-home" data-in style={at(2)}>hola@acordelive.com</a>
       </div>
       <div>{FAQS.map(([q, a], i) => <div key={q} data-in style={at(i)}><details name="faq" open={i === 0}><summary>{q}<i /></summary><p>{a}</p></details></div>)}</div>
