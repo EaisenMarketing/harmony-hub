@@ -4,7 +4,7 @@ import { Paperclip, X, FileIcon } from 'lucide-react';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { Seo } from '@/lib/seo';
 import { HumanCheck } from '@/components/public/HumanCheck';
-import { sendContact, type HumanAnswer } from '@/lib/contact';
+import { NEED_KEYS, sendContact, type HumanAnswer } from '@/lib/human-forms';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -135,7 +135,7 @@ export default function SupportPage() {
     }
     // Sin sesión: el servidor comprueba que es una persona
     if (!isAuthed) {
-      if (!human) { setFailMsg('Antes de enviar, toca las tres teclas de piano.'); return; }
+      if (!human) { setFailMsg(NEED_KEYS); return; }
       setSending(true);
       const fail = await sendContact({
         full_name: parsed.data.full_name, email: parsed.data.email, message: parsed.data.message,

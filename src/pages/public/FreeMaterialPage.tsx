@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Seo } from '@/lib/seo';
+import { HumanCheck } from '@/components/public/HumanCheck';
+import { NEED_KEYS, sendMaterialLead, type HumanAnswer } from '@/lib/human-forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +26,8 @@ export default function FreeMaterialPage() {
   const [material, setMaterial] = useState<Material | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [human, setHuman] = useState<HumanAnswer | null>(null);
+  const [round, setRound] = useState(0);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [form, setForm] = useState({
     full_name: '',
@@ -55,19 +59,19 @@ export default function FreeMaterialPage() {
       toast({ title: 'Faltan datos', description: 'Ingresa tu nombre y email.', variant: 'destructive' });
       return;
     }
+    if (!human) {
+      toast({ title: NEED_KEYS, variant: 'destructive' });
+      return;
+    }
     setSubmitting(true);
+    const fail = await sendMaterialLead(material.id, form, human);
+    if (fail) {
+      setSubmitting(false);
+      setRound((r) => r + 1); // cada prueba sirve una vez
+      toast({ title: 'No se pudo enviar', description: fail, variant: 'destructive' });
+      return;
+    }
     try {
-      const { error: leadError } = await supabase.from('material_leads').insert({
-        material_id: material.id,
-        full_name: form.full_name.trim(),
-        email: form.email.trim().toLowerCase(),
-        phone: form.phone.trim() || null,
-        instagram_handle: form.instagram_handle.trim() || null,
-        source: 'landing_free_material',
-        status: 'new',
-      });
-      if (leadError) throw leadError;
-
       const { data: signed, error: signErr } = await supabase.storage
         .from('free-materials')
         .createSignedUrl(material.pdf_path, 60 * 60);
@@ -78,6 +82,7 @@ export default function FreeMaterialPage() {
       window.open(signed.signedUrl, '_blank', 'noopener');
     } catch (err) {
       console.error(err);
+      setRound((r) => r + 1);
       toast({
         title: 'Ocurrió un error',
         description: 'Intenta de nuevo en un momento.',
@@ -232,6 +237,8 @@ export default function FreeMaterialPage() {
                       className="bg-white/5 border-white/10"
                     />
                   </div>
+
+                  <HumanCheck round={round} onChange={setHuman} />
 
                   <Button
                     type="submit"

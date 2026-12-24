@@ -11,7 +11,8 @@ import {
 import { GraduationCap, Send, CheckCircle2, Loader2, ArrowLeft } from 'lucide-react';
 import { PUBLIC_INSTRUMENTS } from '@/lib/instruments';
 import { TIMEZONES } from '@/lib/schedule';
-import { supabase } from '@/integrations/supabase/client';
+import { HumanCheck } from '@/components/public/HumanCheck';
+import { NEED_KEYS, sendTeacherApplication, type HumanAnswer } from '@/lib/human-forms';
 import { useToast } from '@/hooks/use-toast';
 import logo from '@/assets/logo.webp';
 
@@ -19,6 +20,8 @@ const TeacherApplicationPage = () => {
   const { toast } = useToast();
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [human, setHuman] = useState<HumanAnswer | null>(null);
+  const [round, setRound] = useState(0);
 
   const [form, setForm] = useState({
     full_name: '',
@@ -43,37 +46,23 @@ const TeacherApplicationPage = () => {
       toast({ title: 'Acepta los términos', variant: 'destructive' });
       return;
     }
-    if (form.bio.length < 60) {
+    if (form.bio.trim().length < 60) {
       toast({ title: 'Biografía muy corta', description: 'Mínimo 60 caracteres.', variant: 'destructive' });
       return;
     }
-    setLoading(true);
-    try {
-      const { error } = await supabase.from('instructor_applications').insert({
-        full_name: form.full_name,
-        email: form.email,
-        phone: form.phone || null,
-        instrument: form.instrument,
-        years_experience: form.years_experience,
-        bio: form.bio,
-        presentation_video_url: form.presentation_video_url || null,
-        sample_class_url: form.sample_class_url || null,
-        availability: form.availability || null,
-        timezone: form.timezone,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      } as any);
-      if (error) throw error;
-      setSubmitted(true);
-    } catch (err) {
-      console.error(err);
-      toast({
-        title: 'Error',
-        description: (err as Error).message || 'No se pudo enviar la aplicación.',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
+    if (!human) {
+      toast({ title: NEED_KEYS, variant: 'destructive' });
+      return;
     }
+    setLoading(true);
+    const fail = await sendTeacherApplication(form, human);
+    setLoading(false);
+    if (fail) {
+      setRound((r) => r + 1); // cada prueba sirve una vez
+      toast({ title: 'No se pudo enviar', description: fail, variant: 'destructive' });
+      return;
+    }
+    setSubmitted(true);
   };
 
   return (
@@ -221,6 +210,8 @@ const TeacherApplicationPage = () => {
                     Acepto que Acorde Live revise mi información y me contacte sobre el proceso de selección.
                   </span>
                 </label>
+
+                <HumanCheck light round={round} onChange={setHuman} />
 
                 <Button type="submit" disabled={loading} className="w-full sm:w-auto" size="lg">
                   {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}

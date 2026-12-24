@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +8,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Music, CheckCircle2, Sparkles, Video, ClipboardList } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Seo } from '@/lib/seo';
+import { HumanCheck } from '@/components/public/HumanCheck';
+import { NEED_KEYS, sendStudioLead, type HumanAnswer } from '@/lib/human-forms';
 import { useStudioPublicProfile } from '@/hooks/useTeacherStudio';
 import { INSTRUMENT_PLAN_MAP } from '@/lib/instrument-access';
 import NotFound from '@/pages/NotFound';
@@ -24,6 +25,8 @@ const StudioLandingPage = () => {
   const { data: studio, isLoading } = useStudioPublicProfile(slug);
   const [done, setDone] = useState(false);
   const [sending, setSending] = useState(false);
+  const [human, setHuman] = useState<HumanAnswer | null>(null);
+  const [round, setRound] = useState(0);
   const [form, setForm] = useState({ full_name: '', email: '', phone: '', message: '' });
 
   const submit = async () => {
@@ -31,25 +34,19 @@ const StudioLandingPage = () => {
       toast({ title: 'Escribe tu nombre y un email válido', variant: 'destructive' });
       return;
     }
-    setSending(true);
-    try {
-      const { data, error } = await supabase.rpc('submit_teacher_lead', {
-        _invite_code: studio!.invite_code,
-        _full_name: form.full_name.trim(),
-        _email: form.email.trim(),
-        _phone: form.phone.trim() || null,
-        _instrument: studio?.primary_instrument ?? null,
-        _message: form.message.trim() || null,
-      });
-      if (error) throw error;
-      const row = Array.isArray(data) ? data[0] : data;
-      if (!row?.ok) throw new Error(row?.message ?? 'No se pudo registrar');
-      setDone(true);
-    } catch (e) {
-      toast({ title: 'No se pudo enviar', description: (e as Error).message, variant: 'destructive' });
-    } finally {
-      setSending(false);
+    if (!human) {
+      toast({ title: NEED_KEYS, variant: 'destructive' });
+      return;
     }
+    setSending(true);
+    const fail = await sendStudioLead(studio!.invite_code, { ...form, instrument: studio?.primary_instrument }, human);
+    setSending(false);
+    if (fail) {
+      setRound((r) => r + 1); // cada prueba sirve una vez
+      toast({ title: 'No se pudo enviar', description: fail, variant: 'destructive' });
+      return;
+    }
+    setDone(true);
   };
 
   if (isLoading) {
@@ -129,6 +126,7 @@ const StudioLandingPage = () => {
                   <Label>¿Algo que quieras contarnos?</Label>
                   <Textarea rows={3} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
                 </div>
+                <HumanCheck light round={round} onChange={setHuman} />
                 <Button className="w-full" onClick={submit} disabled={sending}>
                   {sending ? 'Enviando…' : 'Quiero mi clase de prueba'}
                 </Button>

@@ -101,8 +101,8 @@ const App = () => (
         <Route path="/baja" element={<WithData><UnsubscribePage /></WithData>} />
         <Route path="/chart/:code" element={<WithAuth><SharedChartPage /></WithAuth>} />
         <Route path="/certificado/:code" element={<WithData><CertificatePage /></WithData>} />
-        <Route path="/material-gratis" element={<FreeMaterialPage />} />
-        <Route path="/material-gratis/:slug" element={<FreeMaterialPage />} />
+        <Route path="/material-gratis" element={<WithData><FreeMaterialPage /></WithData>} />
+        <Route path="/material-gratis/:slug" element={<WithData><FreeMaterialPage /></WithData>} />
 
         {/* Alias */}
         <Route path="/login" element={S('LoginAlias')} />

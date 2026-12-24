@@ -1181,6 +1181,7 @@ export type Database = {
         Row: {
           answer: string[]
           created_at: string
+          form: string | null
           id: string
           ip: string
           sent: boolean
@@ -1190,6 +1191,7 @@ export type Database = {
         Insert: {
           answer: string[]
           created_at?: string
+          form?: string | null
           id?: string
           ip: string
           sent?: boolean
@@ -1198,6 +1200,7 @@ export type Database = {
         Update: {
           answer?: string[]
           created_at?: string
+          form?: string | null
           id?: string
           ip?: string
           sent?: boolean
@@ -3743,6 +3746,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      human_gate: {
+        Args: {
+          _check: string
+          _form: string
+          _keys: string[]
+          _max_hour: number
+          _trap: string
+        }
+        Returns: string
+      }
       is_homework_score: { Args: { _score_id: string }; Returns: boolean }
       is_student_of_account: { Args: { _account_id: string }; Returns: boolean }
       join_group: {
@@ -3920,8 +3933,53 @@ export type Database = {
         }
         Returns: string
       }
+      submit_material_lead: {
+        Args: {
+          _check: string
+          _email: string
+          _full_name: string
+          _instagram?: string
+          _keys: string[]
+          _material_id: string
+          _phone?: string
+          _trap: string
+        }
+        Returns: string
+      }
       submit_practice: {
         Args: { _media_path: string; _notes: string; _title: string }
+        Returns: string
+      }
+      submit_studio_lead: {
+        Args: {
+          _check: string
+          _email: string
+          _full_name: string
+          _instrument?: string
+          _invite_code: string
+          _keys: string[]
+          _message?: string
+          _phone?: string
+          _trap: string
+        }
+        Returns: string
+      }
+      submit_teacher_application: {
+        Args: {
+          _availability?: string
+          _bio: string
+          _check: string
+          _class_url?: string
+          _email: string
+          _full_name: string
+          _instrument: string
+          _keys: string[]
+          _phone?: string
+          _timezone?: string
+          _trap: string
+          _video_url?: string
+          _years: number
+        }
         Returns: string
       }
       submit_teacher_lead: {
@@ -3941,6 +3999,7 @@ export type Database = {
       }
       teacher_seats_used: { Args: { _account_id: string }; Returns: number }
       unsubscribe_email: { Args: { _email: string }; Returns: boolean }
+      valid_email: { Args: { _email: string }; Returns: boolean }
       verify_certificate: {
         Args: { _code: string }
         Returns: {

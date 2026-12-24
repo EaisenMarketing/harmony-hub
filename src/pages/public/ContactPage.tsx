@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { Seo } from '@/lib/seo';
 import { HumanCheck } from '@/components/public/HumanCheck';
-import { sendContact, type HumanAnswer } from '@/lib/contact';
+import { NEED_KEYS, sendContact, type HumanAnswer } from '@/lib/human-forms';
 
 const schema = z.object({
   full_name: z.string().trim().min(2, 'Nombre demasiado corto').max(100),
@@ -34,7 +34,7 @@ export default function ContactPage() {
       return;
     }
     if (!human) {
-      setFailMsg('Antes de enviar, toca las tres teclas de piano.');
+      setFailMsg(NEED_KEYS);
       return;
     }
     setSending(true);
