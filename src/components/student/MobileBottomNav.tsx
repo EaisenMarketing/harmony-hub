@@ -36,7 +36,7 @@ export const MobileBottomNav = () => {
         {tabs.map((tab) => {
           const isActive = tab.href === '/portal'
             ? location.pathname === '/portal'
-            : location.pathname.startsWith(tab.href);
+            : location.pathname === tab.href || location.pathname.startsWith(`${tab.href}/`);
           return (
             <Link
               key={tab.name}

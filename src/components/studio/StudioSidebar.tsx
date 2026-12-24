@@ -11,6 +11,7 @@ import {
   LogOut,
   Contact,
   Megaphone,
+  Mic,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,6 +25,7 @@ export const studioNav = [
   { name: 'CRM / Prospectos', short: 'CRM', href: '/estudio/crm', icon: Contact },
   { name: 'Campañas', short: 'Correos', href: '/estudio/campanas', icon: Megaphone },
   { name: 'Tareas', short: 'Tareas', href: '/estudio/tareas', icon: ClipboardList },
+  { name: 'Prácticas', short: 'Prácticas', href: '/estudio/practicas', icon: Mic },
   { name: 'Avisos', short: 'Avisos', href: '/estudio/avisos', icon: Bell },
   { name: 'Herramientas IA', short: 'IA', href: '/estudio/herramientas', icon: Sparkles },
   { name: 'Configuración', short: 'Ajustes', href: '/estudio/configuracion', icon: Settings },

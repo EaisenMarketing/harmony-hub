@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { adminClient, corsHeaders, json, sendEmail, userClient } from "../_shared/resend.ts";
+import { adminClient, corsHeaders, json, resolveStudioIdentity, sendEmail, userClient } from "../_shared/resend.ts";
 import { emailLayout, fmt } from "../_shared/email-layout.ts";
 
 const appUrl = () => Deno.env.get("APP_URL") ?? "https://www.acordelive.com";
@@ -9,6 +9,8 @@ type TemplateKey =
   | "trial_started"
   | "subscription_active"
   | "class_registered"
+  | "practice_submitted"
+  | "practice_reviewed"
   | "admin_alert";
 
 async function adminEmails(db: ReturnType<typeof adminClient>): Promise<string[]> {
@@ -163,6 +165,60 @@ serve(async (req) => {
         });
         idempotencyKey = `class-reg-${user.id}-${data.classId}`;
         break;
+      }
+      // Práctica enviada: avisa a quien puede responderla. Solo la pide su propio alumno.
+      case "practice_submitted": {
+        const { data: p } = await db.from("practice_submissions").select("id, title, student_name")
+          .eq("id", String(data.practiceId ?? "")).eq("student_id", user.id).eq("status", "pending").maybeSingle();
+        if (!p) return json({ error: "Sin práctica pendiente" }, 400);
+        const { data: reviewers } = await db.rpc("practice_reviewers", { _id: p.id });
+        for (const r of (reviewers ?? []) as { user_id: string; link: string }[]) {
+          const { data: t } = await db.auth.admin.getUserById(r.user_id);
+          if (!t?.user?.email) continue;
+          await sendEmail(db, {
+            to: t.user.email,
+            subject: `${p.student_name} te envió una práctica`,
+            html: emailLayout({
+              heading: "Tienes una práctica por responder",
+              paragraphs: [`${p.student_name} se grabó tocando: ${p.title}.`, "Escúchala y dile qué corregir."],
+              ctaLabel: "Escuchar y responder",
+              ctaUrl: `${appUrl()}${r.link}`,
+            }),
+            template,
+            userId: r.user_id,
+            idempotencyKey: `practice-submitted-${p.id}-${r.user_id}`,
+          });
+        }
+        return json({ ok: true, notified: reviewers?.length ?? 0 });
+      }
+      // Práctica respondida: avisa al alumno. Solo la pide quien la respondió.
+      case "practice_reviewed": {
+        const { data: p } = await db.from("practice_submissions")
+          .select("id, title, student_id, student_name, reviewer_name, teacher_account_id")
+          .eq("id", String(data.practiceId ?? "")).eq("reviewed_by", user.id).eq("status", "reviewed").maybeSingle();
+        if (!p) return json({ error: "Sin práctica respondida" }, 400);
+        const { data: s } = await db.auth.admin.getUserById(p.student_id);
+        if (!s?.user?.email) return json({ ok: true, status: "skipped" });
+        // El alumno de un estudio recibe el correo con el nombre de su estudio.
+        const studio = p.teacher_account_id ? await resolveStudioIdentity(db, p.teacher_account_id) : null;
+        const sent = await sendEmail(db, {
+          to: s.user.email,
+          subject: `Tu maestro respondió: ${p.title}`,
+          html: emailLayout({
+            ...(studio ? { brand: studio.brand, footerNote: studio.footerNote } : {}),
+            heading: "Tu maestro respondió tu práctica",
+            intro: `Hola ${p.student_name.split(" ")[0]},`,
+            paragraphs: [`${p.reviewer_name} escuchó tu grabación de ${p.title} y te dejó su respuesta.`],
+            ctaLabel: "Leer la respuesta",
+            ctaUrl: `${portal}/practicas`,
+          }),
+          ...(studio ? { from: studio.from, replyTo: studio.replyTo } : {}),
+          template,
+          userId: p.student_id,
+          teacherAccountId: p.teacher_account_id,
+          idempotencyKey: `practice-reviewed-${p.id}`,
+        });
+        return json({ ok: sent.ok, status: sent.status });
       }
       case "admin_alert": {
         const { data: isAdmin } = await db.rpc("has_role", { _user_id: user.id, _role: "admin" });

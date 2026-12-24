@@ -23,6 +23,7 @@ import { SubscriptionsDashboard } from '@/components/admin/SubscriptionsDashboar
 import { NotificationBroadcast } from '@/components/admin/NotificationBroadcast';
 import { AdminSettings } from '@/components/admin/AdminSettings';
 
+import { PracticeInbox } from '@/components/practice/PracticeInbox';
 import { LogOut, Shield, Compass } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -82,6 +83,9 @@ const AdminPanel = () => {
     }
     if (currentPath === '/admin/estudiantes') {
       return <StudentsTable />;
+    }
+    if (currentPath === '/admin/practicas') {
+      return <PracticeInbox />;
     }
     if (currentPath === '/admin/crm') {
       return <CrmDashboard />;
@@ -171,6 +175,8 @@ const AdminPanel = () => {
         return { title: 'Clases en Vivo', subtitle: 'Gestiona las clases en vivo programadas' };
       case '/admin/estudiantes':
         return { title: 'Estudiantes', subtitle: 'Visualiza todos los estudiantes registrados' };
+      case '/admin/practicas':
+        return { title: 'Prácticas de alumnos', subtitle: 'Escucha y responde las grabaciones de los alumnos de la escuela' };
       case '/admin/materiales':
         return { title: 'Material Gratis / CRM', subtitle: 'Sube PDFs gratuitos y captura leads desde Instagram' };
       case '/admin/maestros-b2b':

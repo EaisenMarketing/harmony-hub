@@ -17,6 +17,7 @@ import {
   useRegisterToStudioClass,
   type StudioLiveClass,
 } from '@/hooks/useTeacherStudio';
+import { PracticeLink } from '@/components/practice/PracticeLink';
 import { StudentHomework } from '@/components/studio/StudentHomework';
 import { StudioClassRoom } from '@/components/studio/StudioClassRoom';
 import { Seo } from '@/lib/seo';
@@ -106,9 +107,12 @@ const MyStudioPage = () => {
             Tu maestro cubre tu acceso a Acorde Live: cursos, herramientas de Acorde AI, metrónomo,
             entrenador de oído y seguimiento de tu progreso.
           </p>
-          <Button size="sm" variant="outline" asChild>
-            <Link to="/portal">Abrir mis herramientas</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/portal">Abrir mis herramientas</Link>
+            </Button>
+            <PracticeLink className="h-9 w-auto px-3" />
+          </div>
         </Card>
 
         <StudentHomework />

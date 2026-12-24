@@ -5,6 +5,7 @@ import {
   BookOpen,
   Video,
   MessageCircleQuestion,
+  Mic,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +14,7 @@ const items = [
   { name: 'Alumnos', href: '/instructor/alumnos', icon: Users },
   { name: 'Cursos', href: '/instructor/cursos', icon: BookOpen },
   { name: 'Clases', href: '/instructor/clases', icon: Video },
+  { name: 'Prácticas', href: '/instructor/practicas', icon: Mic },
   { name: 'Consultas', href: '/instructor/consultas', icon: MessageCircleQuestion },
 ];
 
@@ -24,7 +26,7 @@ export const InstructorMobileNav = () => {
       className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-premium-dark/85 backdrop-blur-xl"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-6">
         {items.map((item) => {
           const isActive =
             pathname === item.href ||

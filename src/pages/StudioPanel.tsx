@@ -16,6 +16,7 @@ import { StudioCampaigns } from '@/components/studio/StudioCampaigns';
 import { StudioTools } from '@/components/studio/StudioTools';
 import { StudioSettings } from '@/components/studio/StudioSettings';
 import { StudioBillingBanner } from '@/components/studio/StudioBillingBanner';
+import { PracticeInbox } from '@/components/practice/PracticeInbox';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -76,6 +77,7 @@ const StudioPanel = () => {
     if (pathname.startsWith('/estudio/crm')) return <StudioCrm account={account} />;
     if (pathname.startsWith('/estudio/campanas')) return <StudioCampaigns account={account} />;
     if (pathname.startsWith('/estudio/tareas')) return <StudioAssignments account={account} />;
+    if (pathname.startsWith('/estudio/practicas')) return <PracticeInbox accountId={account.id} />;
     if (pathname.startsWith('/estudio/herramientas')) return <StudioTools account={account} />;
     if (pathname.startsWith('/estudio/configuracion')) return <StudioSettings account={account} />;
     return <StudioDashboard account={account} />;

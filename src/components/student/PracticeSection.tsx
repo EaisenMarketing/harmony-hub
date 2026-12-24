@@ -1,3 +1,4 @@
+import { PracticeLink } from '@/components/practice/PracticeLink';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PracticeTracker } from './PracticeTracker';
 import { DrumTracksPlayer } from './DrumTracksPlayer';
@@ -12,6 +13,7 @@ export const PracticeSection = () => {
         <p className="text-muted-foreground mt-1">
           Registra tu práctica, estudia rítmica, toca con tracks de batería y progresiones.
         </p>
+        <PracticeLink className="mt-4" />
       </div>
 
       <Tabs defaultValue="tracker" className="w-full">

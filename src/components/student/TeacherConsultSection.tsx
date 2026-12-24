@@ -1,3 +1,4 @@
+import { PracticeLink } from '@/components/practice/PracticeLink';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -83,6 +84,7 @@ export const TeacherConsultSection = () => {
         <p className="text-muted-foreground mt-1">
           Envía tu duda a un instructor. Recibirás un email cuando responda.
         </p>
+        <PracticeLink className="mt-4" />
       </header>
 
       <Card>

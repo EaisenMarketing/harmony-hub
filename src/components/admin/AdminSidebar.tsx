@@ -14,7 +14,8 @@ import {
   Contact,
   GraduationCap,
   Activity,
-  Bell
+  Bell,
+  Mic
 
 } from 'lucide-react';
 import logo from '@/assets/logo.webp';
@@ -31,6 +32,7 @@ const navigation = [
   { name: 'Producción Musical', href: '/admin/produccion', icon: Headphones },
   { name: 'Clases en Vivo', href: '/admin/clases', icon: Video },
   { name: 'Estudiantes', href: '/admin/estudiantes', icon: Users },
+  { name: 'Prácticas', href: '/admin/practicas', icon: Mic },
   { name: 'Material Gratis / CRM', href: '/admin/materiales', icon: Gift },
   { name: 'CRM de Leads', href: '/admin/crm', icon: Contact },
   { name: 'Maestros B2B', href: '/admin/maestros-b2b', icon: GraduationCap },

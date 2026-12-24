@@ -16,6 +16,7 @@ import {
   Contact,
   GraduationCap,
   Activity,
+  Mic,
 
 } from 'lucide-react';
 import { useState } from 'react';
@@ -41,6 +42,7 @@ const more = [
   { name: 'Aplicaciones', href: '/admin/aplicaciones', icon: ClipboardList },
   { name: 'Biblioteca de Videos', href: '/admin/videos', icon: Film },
   { name: 'Producción Musical', href: '/admin/produccion', icon: Headphones },
+  { name: 'Prácticas', href: '/admin/practicas', icon: Mic },
   { name: 'Material Gratis / CRM', href: '/admin/materiales', icon: Gift },
   { name: 'CRM de Leads', href: '/admin/crm', icon: Contact },
   { name: 'Maestros B2B', href: '/admin/maestros-b2b', icon: GraduationCap },

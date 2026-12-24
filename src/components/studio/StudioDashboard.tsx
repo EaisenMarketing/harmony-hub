@@ -6,6 +6,7 @@ import {
   Users,
   BookOpen,
   ClipboardList,
+  Mic,
   CheckCircle2,
   Copy,
   TrendingUp,
@@ -150,6 +151,16 @@ export const StudioDashboard = ({ account }: { account: TeacherAccount }) => {
           </p>
           <Button size="sm" variant="outline" asChild>
             <Link to="/estudio/tareas">Ir a tareas</Link>
+          </Button>
+        </Card>
+        <Card className="p-4 bg-card/70 border-white/10 space-y-2">
+          <Mic className="w-4 h-4 text-primary" />
+          <h3 className="font-semibold text-foreground text-sm">Escucha sus prácticas</h3>
+          <p className="text-xs text-muted-foreground">
+            Tus alumnos se graban tocando y tú les respondes qué corregir.
+          </p>
+          <Button size="sm" variant="outline" asChild>
+            <Link to="/estudio/practicas">Ir a prácticas</Link>
           </Button>
         </Card>
         <Card className="p-4 bg-card/70 border-white/10 space-y-2">

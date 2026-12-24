@@ -7,6 +7,7 @@ import {
   LogOut,
   Home,
   MessageCircleQuestion,
+  Mic,
 } from 'lucide-react';
 import logo from '@/assets/logo.webp';
 import { cn } from '@/lib/utils';
@@ -20,6 +21,7 @@ const navigation = [
   { name: 'Mis Alumnos', href: '/instructor/alumnos', icon: Users },
   { name: 'Mis Cursos', href: '/instructor/cursos', icon: BookOpen },
   { name: 'Mis Clases', href: '/instructor/clases', icon: Video },
+  { name: 'Prácticas', href: '/instructor/practicas', icon: Mic },
   { name: 'Consultas', href: '/instructor/consultas', icon: MessageCircleQuestion },
 ];
 
