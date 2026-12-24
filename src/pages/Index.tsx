@@ -9,6 +9,7 @@ import { ChordPlayer } from '@/components/home/ChordPlayer';
 import { WhatYouGet } from '@/components/home/WhatYouGet';
 import { Closing, Faq, Hero, Instruments, NextClasses, Plans, Voices, Week } from '@/components/home/HomeSections';
 import { PublicTabs } from '@/components/shell/PublicTabs';
+import { Seo } from '@/lib/seo';
 import '@/components/home/home.css';
 
 /** Con sesión guardada no se enseña la portada: se abre directo su portal. */
@@ -68,6 +69,7 @@ const Index = () => {
 
   return (
     <div ref={root} className="home min-h-screen">
+      <Seo title="Acorde Live | De principiante a músico" description="Escuela de música online en español desde California. Clases en vivo por Zoom de guitarra, bajo, batería, piano y trompeta. Prueba 3 días gratis." />
       <Header />
       <main>
         <Hero />
