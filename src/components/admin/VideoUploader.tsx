@@ -8,13 +8,39 @@ import { useToast } from '@/hooks/use-toast';
 // Límite por archivo del plan actual de Supabase (Storage > Settings).
 const MAX_MB = 50;
 
+/** Borra un video de la escuela a partir de la dirección guardada en la lección. */
+export const deleteCourseVideo = async (url: string) => {
+  try {
+    const path = new URL(url).pathname.split('/course-content/')[1];
+    if (path) await supabase.storage.from('course-content').remove([decodeURIComponent(path)]);
+  } catch (error) {
+    console.error('Error removing file:', error);
+  }
+};
+
+/** Minutos del video, redondeados; null si el navegador no puede leerlo. */
+const readMinutes = (file: File) => new Promise<number | null>((resolve) => {
+  const video = document.createElement('video');
+  const url = URL.createObjectURL(file);
+  const done = (minutes: number | null) => { window.clearTimeout(timer); URL.revokeObjectURL(url); resolve(minutes); };
+  const timer = window.setTimeout(() => done(null), 4000);
+  video.preload = 'metadata';
+  video.onloadedmetadata = () => done(Number.isFinite(video.duration) ? Math.max(1, Math.round(video.duration / 60)) : null);
+  video.onerror = () => done(null);
+  video.src = url;
+});
+
 interface VideoUploaderProps {
   value: string;
   onChange: (url: string) => void;
   folder?: string;
+  /** Al quitar el video no borra el archivo: lo decide quien guarda el formulario. */
+  keepFile?: boolean;
+  onUploadingChange?: (uploading: boolean) => void;
+  onMinutes?: (minutes: number) => void;
 }
 
-export const VideoUploader = ({ value, onChange, folder = 'videos' }: VideoUploaderProps) => {
+export const VideoUploader = ({ value, onChange, folder = 'videos', keepFile, onUploadingChange, onMinutes }: VideoUploaderProps) => {
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -45,7 +71,9 @@ export const VideoUploader = ({ value, onChange, folder = 'videos' }: VideoUploa
     }
 
     setIsUploading(true);
+    onUploadingChange?.(true);
     setProgress(0);
+    if (onMinutes) readMinutes(file).then((m) => { if (m) onMinutes(m); });
 
     try {
       const fileExt = file.name.split('.').pop();
@@ -76,18 +104,19 @@ export const VideoUploader = ({ value, onChange, folder = 'videos' }: VideoUploa
       onChange(urlData.publicUrl);
       
       toast({
-        title: 'Video subido exitosamente',
-        description: 'El video está listo para usar',
+        title: 'Video subido',
+        description: 'Ahora guarda los cambios para terminar.',
       });
-    } catch (error: any) {
+    } catch (error) {
       console.error('Upload error:', error);
       toast({
         title: 'Error al subir',
-        description: error.message || 'No se pudo subir el video',
+        description: error instanceof Error ? error.message : 'No se pudo subir el video',
         variant: 'destructive',
       });
     } finally {
       setIsUploading(false);
+      onUploadingChange?.(false);
       setProgress(0);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -96,20 +125,7 @@ export const VideoUploader = ({ value, onChange, folder = 'videos' }: VideoUploa
   };
 
   const handleRemove = async () => {
-    if (value) {
-      try {
-        // Extract path from URL
-        const url = new URL(value);
-        const pathParts = url.pathname.split('/course-content/');
-        if (pathParts[1]) {
-          await supabase.storage
-            .from('course-content')
-            .remove([decodeURIComponent(pathParts[1])]);
-        }
-      } catch (error) {
-        console.error('Error removing file:', error);
-      }
-    }
+    if (value && !keepFile) await deleteCourseVideo(value);
     onChange('');
   };
 
@@ -170,6 +186,7 @@ export const VideoUploader = ({ value, onChange, folder = 'videos' }: VideoUploa
               variant="ghost"
               size="icon"
               onClick={handleRemove}
+              aria-label="Quitar video"
               className="shrink-0"
             >
               <X className="w-4 h-4" />

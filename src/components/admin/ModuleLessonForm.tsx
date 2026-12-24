@@ -15,22 +15,24 @@ interface ModuleLessonFormProps {
   onClose: () => void;
   courseId: string;
   moduleId?: string;
+  /** Lugar que le toca al contenido nuevo si no se escribe otro. */
+  nextOrder?: number;
 }
 
-export const ModuleLessonForm = ({ open, onClose, courseId, moduleId }: ModuleLessonFormProps) => {
+export const ModuleLessonForm = ({ open, onClose, courseId, moduleId, nextOrder = 0 }: ModuleLessonFormProps) => {
   const [tab, setTab] = useState<string>(moduleId ? 'lesson' : 'module');
   
   // Module state
   const [moduleTitle, setModuleTitle] = useState('');
   const [moduleDescription, setModuleDescription] = useState('');
-  const [moduleSortOrder, setModuleSortOrder] = useState('0');
+  const [moduleSortOrder, setModuleSortOrder] = useState('');
 
   // Lesson state
   const [lessonTitle, setLessonTitle] = useState('');
   const [lessonDescription, setLessonDescription] = useState('');
   const [lessonVideoUrl, setLessonVideoUrl] = useState('');
   const [lessonDuration, setLessonDuration] = useState('');
-  const [lessonSortOrder, setLessonSortOrder] = useState('0');
+  const [lessonSortOrder, setLessonSortOrder] = useState('');
   const [isFreePreview, setIsFreePreview] = useState(false);
 
   const createModule = useCreateModule();
@@ -40,12 +42,12 @@ export const ModuleLessonForm = ({ open, onClose, courseId, moduleId }: ModuleLe
   const resetForm = () => {
     setModuleTitle('');
     setModuleDescription('');
-    setModuleSortOrder('0');
+    setModuleSortOrder('');
     setLessonTitle('');
     setLessonDescription('');
     setLessonVideoUrl('');
     setLessonDuration('');
-    setLessonSortOrder('0');
+    setLessonSortOrder('');
     setIsFreePreview(false);
   };
 
@@ -62,7 +64,7 @@ export const ModuleLessonForm = ({ open, onClose, courseId, moduleId }: ModuleLe
         course_id: courseId,
         title: moduleTitle,
         description: moduleDescription || null,
-        sort_order: parseInt(moduleSortOrder) || 0,
+        sort_order: moduleSortOrder ? parseInt(moduleSortOrder) : nextOrder,
       });
       toast({ title: 'Módulo creado exitosamente' });
       handleClose();
@@ -86,7 +88,7 @@ export const ModuleLessonForm = ({ open, onClose, courseId, moduleId }: ModuleLe
         description: lessonDescription || null,
         video_url: lessonVideoUrl || null,
         duration_minutes: lessonDuration ? parseInt(lessonDuration) : null,
-        sort_order: parseInt(lessonSortOrder) || 0,
+        sort_order: lessonSortOrder ? parseInt(lessonSortOrder) : nextOrder,
         is_free_preview: isFreePreview,
       });
       toast({ title: 'Lección creada exitosamente' });
@@ -139,6 +141,7 @@ export const ModuleLessonForm = ({ open, onClose, courseId, moduleId }: ModuleLe
                   id="module-order"
                   type="number"
                   value={moduleSortOrder}
+                  placeholder={String(nextOrder)}
                   onChange={(e) => setModuleSortOrder(e.target.value)}
                 />
               </div>
@@ -205,6 +208,7 @@ export const ModuleLessonForm = ({ open, onClose, courseId, moduleId }: ModuleLe
                     id="lesson-order"
                     type="number"
                     value={lessonSortOrder}
+                    placeholder={String(nextOrder)}
                     onChange={(e) => setLessonSortOrder(e.target.value)}
                   />
                 </div>

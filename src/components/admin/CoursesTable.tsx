@@ -24,6 +24,8 @@ import {
 import { useAdminCourses, useDeleteCourse, useCourseModules } from '@/hooks/useAdminData';
 import { CourseForm } from './CourseForm';
 import { ModuleLessonForm } from './ModuleLessonForm';
+import { LessonEditForm } from './LessonEditForm';
+import { LessonList, videoCount } from './LessonList';
 import { INSTRUMENT_EMOJI } from '@/lib/instruments';
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
@@ -46,7 +48,11 @@ export const CoursesTable = () => {
   const [showModuleForm, setShowModuleForm] = useState(false);
   const [selectedModuleId, setSelectedModuleId] = useState<string | undefined>();
 
+  const [editingLesson, setEditingLesson] = useState<Tables<'lessons'> | null>(null);
+
   const { data: modules = [] } = useCourseModules(expandedCourse);
+  const siblings = selectedModuleId ? modules.find((m) => m.id === selectedModuleId)?.lessons ?? [] : modules;
+  const nextOrder = Math.max(0, ...siblings.map((s) => s.sort_order ?? 0)) + 1;
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -130,14 +136,15 @@ export const CoursesTable = () => {
                           <div key={module.id} className="rounded-md border border-border/50 p-2">
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0">
-                                <p className="font-medium text-sm truncate">{module.title}</p>
-                                <p className="text-xs text-muted-foreground">{module.lessons?.length || 0} lecciones</p>
+                                <p className="font-medium text-sm">{module.title}</p>
+                                <p className="text-xs text-muted-foreground">{videoCount(module.lessons)}</p>
                               </div>
                               <Button size="sm" variant="ghost" onClick={() => handleAddContent(module.id)}>
                                 <Plus className="w-4 h-4 mr-1" />
                                 Lección
                               </Button>
                             </div>
+                            <LessonList lessons={module.lessons ?? []} onEdit={setEditingLesson} />
                           </div>
                         ))}
                       </div>
@@ -276,7 +283,7 @@ export const CoursesTable = () => {
                                     <div>
                                       <p className="font-medium">{module.title}</p>
                                       <p className="text-sm text-muted-foreground">
-                                        {module.lessons?.length || 0} lecciones
+                                        {videoCount(module.lessons)}
                                       </p>
                                     </div>
                                     <Button size="sm" variant="ghost" onClick={() => handleAddContent(module.id)}>
@@ -284,16 +291,7 @@ export const CoursesTable = () => {
                                       Lección
                                     </Button>
                                   </div>
-                                  {module.lessons && module.lessons.length > 0 && (
-                                    <div className="mt-2 pl-4 border-l-2 border-border space-y-1">
-                                      {module.lessons.map((lesson) => (
-                                        <div key={lesson.id} className="flex items-center justify-between py-1 text-sm">
-                                          <span>{lesson.title}</span>
-                                          <span className="text-muted-foreground">{lesson.duration_minutes} min</span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
+                                  <LessonList lessons={module.lessons ?? []} onEdit={setEditingLesson} />
                                 </div>
                               ))}
                             </div>
@@ -328,6 +326,8 @@ export const CoursesTable = () => {
 
       {expandedCourse && (
         <ModuleLessonForm
+          key={selectedModuleId ?? 'module'}
+          nextOrder={nextOrder}
           open={showModuleForm}
           onClose={() => {
             setShowModuleForm(false);
@@ -336,6 +336,10 @@ export const CoursesTable = () => {
           courseId={expandedCourse}
           moduleId={selectedModuleId}
         />
+      )}
+
+      {editingLesson && (
+        <LessonEditForm key={editingLesson.id} lesson={editingLesson} onClose={() => setEditingLesson(null)} />
       )}
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>

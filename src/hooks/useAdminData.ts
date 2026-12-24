@@ -82,7 +82,8 @@ export const useCourseModules = (courseId: string | null) => {
           lessons (*)
         `)
         .eq('course_id', courseId)
-        .order('sort_order', { ascending: true });
+        .order('sort_order', { ascending: true })
+        .order('sort_order', { referencedTable: 'lessons', ascending: true });
 
       if (error) throw error;
       return data;
@@ -176,6 +177,29 @@ export const useCreateLesson = () => {
       const { data, error } = await supabase
         .from('lessons')
         .insert(lesson)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['course-modules'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-courses'] });
+    },
+  });
+};
+
+export const useUpdateLesson = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: TablesUpdate<'lessons'> & { id: string }) => {
+      // .single() hace que falle si no se guardó nada, en vez de decir que sí.
+      const { data, error } = await supabase
+        .from('lessons')
+        .update(updates)
+        .eq('id', id)
         .select()
         .single();
 
