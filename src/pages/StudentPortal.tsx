@@ -14,7 +14,6 @@ import { CalendarSection } from '@/components/student/CalendarSection';
 import { CertificatesPage } from '@/components/student/CertificatesPage';
 import { MembershipSection } from '@/components/student/MembershipSection';
 import { SettingsSection } from '@/components/student/SettingsSection';
-import { ProductionDashboard } from '@/components/student/ProductionDashboard';
 import { ProgressPanel } from '@/components/student/ProgressPanel';
 import { ContinueWatchingButton } from '@/components/student/ContinueWatchingButton';
 import { PracticeSection } from '@/components/student/PracticeSection';
@@ -123,11 +122,6 @@ const StudentPortal = () => {
         return <MembershipSection />;
       case '/portal/configuracion':
         return <SettingsSection />;
-      case '/portal/produccion':
-        if (primaryInstrument && primaryInstrument !== 'production') {
-          return <Navigate to="/portal" replace />;
-        }
-        return <ProductionDashboard />;
       case '/portal/progreso':
         return <ProgressPanel />;
       default:

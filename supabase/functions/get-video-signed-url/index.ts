@@ -89,14 +89,6 @@ serve(async (req) => {
       });
     }
 
-    // If video is external (not in our bucket), just return as-is
-    const rawUrl: string = lesson.video_url;
-    if (!rawUrl.includes(`/${BUCKET}/`) && (rawUrl.startsWith('http://') || rawUrl.startsWith('https://'))) {
-      return new Response(JSON.stringify({ url: rawUrl, external: true }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
     // Access control
     const courseId = (lesson.module as { course_id: string } | null)?.course_id;
     if (!courseId) {
@@ -112,6 +104,14 @@ serve(async (req) => {
     if (accessErr || !hasAccess) {
       return new Response(JSON.stringify({ error: 'Forbidden' }), {
         status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // If video is external (not in our bucket), just return as-is
+    const rawUrl: string = lesson.video_url;
+    if (!rawUrl.includes(`/${BUCKET}/`) && (rawUrl.startsWith('http://') || rawUrl.startsWith('https://'))) {
+      return new Response(JSON.stringify({ url: rawUrl, external: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 

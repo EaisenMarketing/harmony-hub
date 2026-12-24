@@ -26,7 +26,7 @@ const LessonVideo = ({ lesson }: { lesson: StudioLesson }) => {
   }
   if (!url) return null;
   if (url.includes('/course-content/') || /\.(mp4|webm|mov)(\?|$)/i.test(url)) {
-    return <ProtectedVideoPlayer videoUrl={url} lessonId={lesson.id} isLocked={false} requiredPlan="" currentPlan="" />;
+    return <ProtectedVideoPlayer videoUrl={url} lessonId={lesson.id} />;
   }
   return (
     <Button asChild variant="outline">

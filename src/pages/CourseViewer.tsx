@@ -143,7 +143,7 @@ const CourseViewer = () => {
   }
 
   // Instrument/plan access guard: user must have picked an instrument and it must
-  // match the course's instrument (or production plan for production courses).
+  // match the course's instrument.
   // Admins bypass all instrument/plan gates.
   const primaryInstrument = userIns?.instrument ?? null;
   if (!isAdmin && !primaryInstrument) {
@@ -161,8 +161,6 @@ const CourseViewer = () => {
   const canAccessCourse = isAdmin || (primaryInstrument && hasAccessToCourseInstrument(
     primaryInstrument,
     course.instrument,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (course as any).required_plan ?? null,
   ));
   if (!canAccessCourse) {
     return (
@@ -224,9 +222,6 @@ const CourseViewer = () => {
             <ProtectedVideoPlayer
               videoUrl={selectedLesson.video_url}
               lessonId={selectedLesson.id}
-              isLocked={false}
-              requiredPlan={course.required_plan || 'basic'}
-              currentPlan=""
               onProgress={handleProgress}
               onComplete={handleComplete}
               onTimeUpdate={handleTimeUpdate}

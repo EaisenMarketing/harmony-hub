@@ -5,25 +5,19 @@ import {
   Music,
   FileMusic,
   MessageCircleQuestion,
-  Headphones,
   GraduationCap,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useUserInstrument } from '@/hooks/useUserInstrument';
 import { useMyTeacherAccount } from '@/hooks/useTeacherStudio';
 
 export const MobileBottomNav = () => {
   const location = useLocation();
-  const { data: userIns } = useUserInstrument();
   const { data: studio } = useMyTeacherAccount();
-  const isProduction = userIns?.instrument === 'production';
 
   const tabs = [
     { name: 'Inicio', href: '/portal', icon: LayoutDashboard },
     { name: 'Cursos', href: '/portal/cursos', icon: BookOpen },
-    ...(isProduction
-      ? [{ name: 'Producción', href: '/portal/produccion', icon: Headphones }]
-      : [{ name: 'Práctica', href: '/portal/practica', icon: Music }]),
+    { name: 'Práctica', href: '/portal/practica', icon: Music },
     { name: 'Partituras', href: '/portal/partituras', icon: FileMusic },
     studio
       ? { name: 'Mi estudio', href: '/estudio', icon: GraduationCap }

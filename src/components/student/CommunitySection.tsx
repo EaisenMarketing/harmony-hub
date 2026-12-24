@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { useUserPlan } from '@/hooks/useCourseViewer';
+import { useEntitlement, useHasProPlan } from '@/hooks/useMembership';
 import { useIsAdmin } from '@/hooks/useAdminData';
 import { toast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
@@ -214,7 +214,7 @@ const UpgradeLocked = () => (
       </div>
       <h2 className="text-2xl font-bold">Comunidad Pro</h2>
       <p className="text-muted-foreground max-w-md mx-auto">
-        Conecta con otros alumnos, comparte tus avances, sube covers y obtén feedback. Disponible para planes <strong>Pro</strong> y <strong>Producción</strong>.
+        Conecta con otros alumnos, comparte tus avances, sube covers y obtén feedback. Incluida en los planes <strong>Pro</strong> y <strong>Premium</strong>; se activa al terminar tu prueba gratuita.
       </p>
       <Link to="/portal/pagos">
         <Button size="lg" className="gap-2">
@@ -227,11 +227,10 @@ const UpgradeLocked = () => (
 );
 
 export const CommunitySection = () => {
-  const { data: plan } = useUserPlan();
-  const { data: isAdmin } = useIsAdmin();
+  const { isLoading: planLoading } = useEntitlement();
+  const hasAccess = useHasProPlan();
   const [filter, setFilter] = useState<PostTag | 'all'>('all');
-  const hasAccess = plan === 'pro' || plan === 'production' || isAdmin;
-  const { data: posts, isLoading } = useCommunityFeed(filter);
+  const { data: posts, isLoading } = useCommunityFeed(filter, hasAccess);
 
   return (
     <div className="space-y-6">
@@ -241,11 +240,11 @@ export const CommunitySection = () => {
           Comunidad
         </h1>
         <p className="text-muted-foreground mt-1">
-          Comparte tu progreso, sube covers y aprende junto a otros alumnos Pro.
+          Comparte tu progreso, sube covers y aprende junto a otros alumnos.
         </p>
       </header>
 
-      {!hasAccess ? (
+      {planLoading ? <Loader2 className="w-6 h-6 animate-spin text-primary" /> : !hasAccess ? (
         <UpgradeLocked />
       ) : (
         <>

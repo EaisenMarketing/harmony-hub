@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize, SkipBack, SkipForward, Lock, Loader2 } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize, SkipBack, SkipForward, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
@@ -8,9 +8,6 @@ import { supabase } from '@/integrations/supabase/client';
 interface ProtectedVideoPlayerProps {
   videoUrl: string;
   lessonId?: string;
-  isLocked: boolean;
-  requiredPlan: string;
-  currentPlan: string;
   onProgress?: (percent: number) => void;
   onComplete?: () => void;
   onTimeUpdate?: (currentTime: number) => void;
@@ -19,17 +16,11 @@ interface ProtectedVideoPlayerProps {
 }
 
 
-import { PLAN_HIERARCHY, PLAN_LABELS, type PlanKey } from '@/lib/plans';
 
-const planLabels = PLAN_LABELS;
-const planHierarchy = PLAN_HIERARCHY;
 
 export const ProtectedVideoPlayer = ({
   videoUrl,
   lessonId,
-  isLocked,
-  requiredPlan,
-  currentPlan,
   onProgress,
   onComplete,
   onTimeUpdate,
@@ -51,12 +42,10 @@ export const ProtectedVideoPlayer = ({
   const completedRef = useRef(false);
   const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
-  const hasAccess = !isLocked || planHierarchy[currentPlan] >= planHierarchy[requiredPlan];
   const needsSignedUrl = videoUrl.includes('/course-content/');
 
   // Fetch signed URL for private bucket videos
   useEffect(() => {
-    if (!hasAccess) return;
     if (!needsSignedUrl) {
       setResolvedUrl(videoUrl);
       return;
@@ -81,7 +70,7 @@ export const ProtectedVideoPlayer = ({
     return () => {
       cancelled = true;
     };
-  }, [videoUrl, lessonId, hasAccess, needsSignedUrl]);
+  }, [videoUrl, lessonId, needsSignedUrl]);
 
 
   useEffect(() => {
@@ -97,14 +86,14 @@ export const ProtectedVideoPlayer = ({
 
   // Handle seek to time from notes
   useEffect(() => {
-    if (seekToTime !== null && seekToTime !== undefined && videoRef.current && hasAccess) {
+    if (seekToTime !== null && seekToTime !== undefined && videoRef.current) {
       videoRef.current.currentTime = seekToTime;
       if (!isPlaying) {
         videoRef.current.play();
         setIsPlaying(true);
       }
     }
-  }, [seekToTime, hasAccess, isPlaying]);
+  }, [seekToTime, isPlaying]);
 
   useEffect(() => {
     if (videoRef.current && !resumedRef.current && initialProgress > 0 && initialProgress < 90 && duration > 0) {
@@ -137,7 +126,6 @@ export const ProtectedVideoPlayer = ({
   };
 
   const togglePlay = () => {
-    if (!hasAccess) return;
     
     if (videoRef.current) {
       if (isPlaying) {
@@ -150,7 +138,7 @@ export const ProtectedVideoPlayer = ({
   };
 
   const handleSeek = (value: number[]) => {
-    if (videoRef.current && hasAccess) {
+    if (videoRef.current) {
       videoRef.current.currentTime = (value[0] / 100) * duration;
     }
   };
@@ -172,7 +160,7 @@ export const ProtectedVideoPlayer = ({
   };
 
   const skip = (seconds: number) => {
-    if (videoRef.current && hasAccess) {
+    if (videoRef.current) {
       videoRef.current.currentTime += seconds;
     }
   };
@@ -204,27 +192,6 @@ export const ProtectedVideoPlayer = ({
   };
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
-
-  if (!hasAccess) {
-    return (
-      <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-black/80 flex flex-col items-center justify-center text-white p-6 text-center">
-          <div className="p-4 bg-primary/20 rounded-full mb-4">
-            <Lock className="w-12 h-12 text-primary" />
-          </div>
-          <h3 className="text-xl font-bold mb-2">Contenido Bloqueado</h3>
-          <p className="text-white/80 mb-4 max-w-md">
-            Esta lección requiere el plan <strong>{planLabels[requiredPlan]}</strong> o superior.
-            Actualmente tienes el plan <strong>{planLabels[currentPlan]}</strong>.
-          </p>
-          <Button variant="gradient" size="lg">
-            Actualizar Plan
-          </Button>
-        </div>
-        <div className="w-full h-full bg-muted/20" />
-      </div>
-    );
-  }
 
   if (urlError) {
     return (

@@ -45,10 +45,7 @@ export const useContinueWatching = () => {
         .map((r) => {
           const course = r.lessons?.course_modules?.courses;
           if (!course) return null;
-          const belongs =
-            primary === 'production'
-              ? course.required_plan === 'production'
-              : course.instrument === primary;
+          const belongs = course.instrument === primary;
           if (!belongs) return null;
           return {
             lessonId: r.lesson_id as string,

@@ -55,7 +55,6 @@ export const ProgressPanel = () => {
       return rows.filter((r) => {
         const course = r.lessons?.course_modules?.courses;
         if (!course || !primary) return false;
-        if (primary === 'production') return course.required_plan === 'production';
         return course.instrument === primary;
       }).slice(0, 8);
     },

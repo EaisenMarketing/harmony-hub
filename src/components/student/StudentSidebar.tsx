@@ -9,7 +9,6 @@ import {
   LogOut,
   Shield,
   GraduationCap,
-  Headphones,
   Music,
   MessageCircleQuestion,
   Users,
@@ -24,9 +23,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useStudentProfile } from '@/hooks/useStudentData';
+import { useUserInstrument } from '@/hooks/useUserInstrument';
 import { useIsAdmin } from '@/hooks/useAdminData';
 import { useIsInstructor, useInstructorProfile } from '@/hooks/useInstructorData';
-import { useUserInstrument } from '@/hooks/useUserInstrument';
 import { useMyTeacherAccount } from '@/hooks/useTeacherStudio';
 import { INSTRUMENT_PLAN_MAP } from '@/lib/instrument-access';
 
@@ -57,13 +56,7 @@ export const StudentSidebar = () => {
   const { data: userIns } = useUserInstrument();
   const { data: studio } = useMyTeacherAccount();
 
-  const navigation = [
-    ...baseNavigation.slice(0, 3),
-    ...(userIns?.instrument === 'production'
-      ? [{ name: 'Producción', href: '/portal/produccion', icon: Headphones }]
-      : []),
-    ...baseNavigation.slice(3),
-  ];
+  const navigation = baseNavigation;
 
   const getInitials = (name: string) => {
     return name

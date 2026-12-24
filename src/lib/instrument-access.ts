@@ -5,8 +5,7 @@ export type InstrumentSlug =
   | 'electric_guitar'
   | 'bass'
   | 'drums'
-  | 'trumpet'
-  | 'production';
+  | 'trumpet';
 
 export interface InstrumentPlanInfo {
   id: InstrumentSlug;
@@ -23,7 +22,6 @@ export const INSTRUMENT_PLANS: InstrumentPlanInfo[] = [
   { id: 'bass',            label: 'Bajo',                emoji: '🎸', description: 'Curso completo de bajo, groove y técnica.',                          color: 'from-emerald-500 to-teal-600' },
   { id: 'drums',           label: 'Batería',             emoji: '🥁', description: 'Ritmo, coordinación y clases especializadas de batería.',            color: 'from-sky-500 to-blue-600' },
   { id: 'trumpet',         label: 'Trompeta',            emoji: '🎺', description: 'Técnica, embocadura y repertorio de trompeta.',                     color: 'from-yellow-500 to-amber-600' },
-  { id: 'production',      label: 'Producción Musical',  emoji: '🎛️', description: 'DAWs, mezcla, mastering, samples y clases en vivo de producción.',  color: 'from-violet-600 to-fuchsia-600' },
 ];
 
 export const INSTRUMENT_PLAN_MAP: Record<InstrumentSlug, InstrumentPlanInfo> =
@@ -35,9 +33,7 @@ export const isValidInstrument = (v: unknown): v is InstrumentSlug =>
 // Maps a course.instrument enum value ("guitar" | "piano" | "drums" | "banjo") to a plan slug.
 export const courseInstrumentToPlan = (
   courseInstrument: string | null | undefined,
-  requiredPlan?: string | null,
 ): InstrumentSlug | null => {
-  if (requiredPlan === 'production') return 'production';
   if (!courseInstrument) return null;
   if (isValidInstrument(courseInstrument)) return courseInstrument;
   return null;
@@ -46,12 +42,11 @@ export const courseInstrumentToPlan = (
 export function hasAccessToCourseInstrument(
   userInstrument: InstrumentSlug | null,
   courseInstrument: string | null | undefined,
-  requiredPlan?: string | null,
   isAdmin?: boolean,
 ): boolean {
   if (isAdmin) return true;
   if (!userInstrument) return false;
-  const target = courseInstrumentToPlan(courseInstrument, requiredPlan);
+  const target = courseInstrumentToPlan(courseInstrument);
   if (!target) return true; // untagged course → everyone with any plan
   return userInstrument === target;
 }

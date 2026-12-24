@@ -23,7 +23,6 @@ const instrumentLabels: Record<string, string> = {
   piano: 'Piano',
   drums: 'Batería',
   trumpet: 'Trompeta',
-  production: 'Producción',
 };
 
 const levelLabels: Record<string, string> = {
@@ -217,7 +216,7 @@ export const CoursesSection = () => {
                     )}
                     {course.required_plan && course.required_plan !== 'basic' && (
                       <Badge className="absolute top-3 right-3 bg-background/80 backdrop-blur-sm" variant="secondary">
-                        {course.required_plan === 'pro' ? '🔒 Pro' : course.required_plan === 'production' ? '🔒 Producción' : '🔒 Estándar'}
+                        {course.required_plan === 'pro' ? '🔒 Pro' : '🔒 Estándar'}
                       </Badge>
                     )}
                   </div>

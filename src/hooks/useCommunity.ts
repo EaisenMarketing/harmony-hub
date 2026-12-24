@@ -26,7 +26,14 @@ export interface CommunityComment {
   author?: { full_name: string | null; avatar_url: string | null };
 }
 
-export const useCommunityFeed = (tagFilter?: PostTag | 'all') => {
+/** Nombre y foto de los participantes: los perfiles son privados y solo esto se comparte. */
+const fetchAuthors = async (ids: string[]) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (supabase as any).rpc('community_authors', { _ids: ids });
+  return (data ?? []) as { user_id: string; full_name: string | null; avatar_url: string | null }[];
+};
+
+export const useCommunityFeed = (tagFilter: PostTag | 'all', enabled: boolean) => {
   const { user } = useAuth();
   return useQuery({
     queryKey: ['community-feed', tagFilter, user?.id],
@@ -44,8 +51,8 @@ export const useCommunityFeed = (tagFilter?: PostTag | 'all') => {
       const userIds = [...new Set(posts.map((p) => p.user_id))];
       const postIds = posts.map((p) => p.id);
 
-      const [{ data: profiles }, { data: likes }, { data: comments }] = await Promise.all([
-        supabase.from('profiles').select('user_id, full_name, avatar_url').in('user_id', userIds),
+      const [profiles, { data: likes }, { data: comments }] = await Promise.all([
+        fetchAuthors(userIds),
         supabase.from('community_likes').select('post_id, user_id').in('post_id', postIds),
         supabase.from('community_comments').select('post_id').in('post_id', postIds),
       ]);
@@ -55,14 +62,14 @@ export const useCommunityFeed = (tagFilter?: PostTag | 'all') => {
         return {
           ...p,
           tag: p.tag as PostTag,
-          author: profiles?.find((pr) => pr.user_id === p.user_id) || undefined,
+          author: profiles.find((pr) => pr.user_id === p.user_id) || undefined,
           likes_count: postLikes.length,
           liked_by_me: !!postLikes.find((l) => l.user_id === user?.id),
           comments_count: comments?.filter((c) => c.post_id === p.id).length || 0,
         };
       });
     },
-    enabled: !!user,
+    enabled: !!user && enabled,
   });
 };
 
@@ -78,13 +85,10 @@ export const usePostComments = (postId: string | null) => {
       if (error) throw error;
       if (!data?.length) return [] as CommunityComment[];
       const userIds = [...new Set(data.map((c) => c.user_id))];
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, full_name, avatar_url')
-        .in('user_id', userIds);
+      const profiles = await fetchAuthors(userIds);
       return data.map((c) => ({
         ...c,
-        author: profiles?.find((p) => p.user_id === c.user_id),
+        author: profiles.find((p) => p.user_id === c.user_id),
       })) as CommunityComment[];
     },
     enabled: !!postId,

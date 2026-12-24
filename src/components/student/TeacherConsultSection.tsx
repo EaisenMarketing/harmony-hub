@@ -23,7 +23,7 @@ import { es } from 'date-fns/locale';
 const instrumentLabels: Record<Instrument, string> = {
   guitar: 'Guitarra',
   piano: 'Piano',
-  drums: 'Producción',
+  drums: 'Batería',
 };
 
 export const TeacherConsultSection = () => {
@@ -102,7 +102,7 @@ export const TeacherConsultSection = () => {
                   <SelectContent>
                     <SelectItem value="guitar">Guitarra</SelectItem>
                     <SelectItem value="piano">Piano</SelectItem>
-                    <SelectItem value="drums">Producción Musical</SelectItem>
+                    <SelectItem value="drums">Batería</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

@@ -130,27 +130,6 @@ export const useUserProgress = (courseId: string | undefined) => {
   });
 };
 
-export const useUserPlan = () => {
-  const { user } = useAuth();
-
-  return useQuery({
-    queryKey: ['user-plan', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return 'basic';
-
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('subscription_plan')
-        .eq('user_id', user.id)
-        .single();
-
-      if (error) throw error;
-      return data?.subscription_plan || 'basic';
-    },
-    enabled: !!user?.id,
-  });
-};
-
 export const useUpdateLessonProgress = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();

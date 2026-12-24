@@ -118,7 +118,6 @@ export const resolveDestination = async (userId: string): Promise<string> => {
   }
 
   // Try to apply any pending instrument selection from the auth flow
-  const instrument = await applyPendingInstrument(userId);
-  if (instrument === 'production') return '/portal/produccion';
+  await applyPendingInstrument(userId);
   return '/portal';
 };

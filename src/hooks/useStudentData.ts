@@ -95,9 +95,7 @@ export const useStudentCourses = () => {
         .eq('is_published', true);
 
       // Filter by user's instrument
-      if (primary === 'production') {
-        query = query.eq('required_plan', 'production');
-      } else if (primary) {
+      if (primary) {
         query = query.eq('instrument', primary as 'guitar' | 'piano' | 'drums');
       } else {
         // No instrument yet → no courses visible
@@ -286,9 +284,7 @@ export const useAvailableCourses = () => {
         .eq('is_published', true)
         .order('created_at', { ascending: false });
 
-      if (primary === 'production') {
-        query = query.eq('required_plan', 'production');
-      } else if (primary) {
+      if (primary) {
         query = query.eq('instrument', primary as 'guitar' | 'piano' | 'drums');
       } else {
         return [] as AvailableCourse[];
