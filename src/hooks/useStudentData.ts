@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchActivity } from '@/lib/streak';
 import { useAuth } from '@/contexts/AuthContext';
 
 export interface CourseWithProgress {
@@ -233,14 +234,20 @@ export const useStudentStats = () => {
       if (error) throw error;
 
       const completedLessons = progress?.filter(p => p.completed).length || 0;
-      // Estimate hours based on completed lessons (assuming ~15min per lesson)
-      const totalHours = Math.round((completedLessons * 15) / 60);
+      // Práctica registrada más ~15 min por lección completada.
+      const { practiceMinutes, streak } = await fetchActivity(user.id);
+      const totalHours = Math.round((practiceMinutes + completedLessons * 15) / 6) / 10;
+
+      const { count: certificates } = await supabase
+        .from('certificates')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id);
 
       return {
         completedLessons,
         totalHours,
-        certificates: 0, // Will be implemented with certificates table
-        streak: 7, // Placeholder - would need activity tracking
+        certificates: certificates ?? 0,
+        streak,
       };
     },
     enabled: !!user?.id,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { streakFrom } from '@/lib/streak';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -98,13 +99,7 @@ export const PracticeTracker = () => {
   const weeklyProgress = Math.min(100, Math.round((weeklyMinutes / goalMinutes) * 100));
 
   // Streak calculation
-  let streak = 0;
-  const sortedDates = [...new Set(sessions.map(s => s.date))].sort().reverse();
-  for (const date of sortedDates) {
-    const expected = format(new Date(today.getTime() - streak * 86400000), 'yyyy-MM-dd');
-    if (date === expected) streak++;
-    else break;
-  }
+  const streak = streakFrom(sessions.map((s) => s.date), today);
 
   // Day data for week view
   const getDayMinutes = (day: Date) => {

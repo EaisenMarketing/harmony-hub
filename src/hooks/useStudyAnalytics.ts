@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchActivity } from '@/lib/streak';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserInstrument } from '@/hooks/useUserInstrument';
 
@@ -166,16 +167,7 @@ export const useStudyAnalytics = () => {
             : 0
           : Math.round(((totalMinutesWeek - prevMinutes) / prevMinutes) * 100);
 
-      // Streak: consecutive days up to today with at least 1 lesson
-      let streak = 0;
-      for (let i = 0; i < 60; i++) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const key = d.toISOString().slice(0, 10);
-        if (byDay.get(key)?.lessons.size) streak++;
-        else if (i > 0) break; // allow "today" empty without breaking streak? no: break
-        else break;
-      }
+      const { streak } = await fetchActivity(user.id);
 
       return {
         weekly,

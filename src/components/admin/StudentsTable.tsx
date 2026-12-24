@@ -121,7 +121,7 @@ export const StudentsTable = () => {
                 <TableCell>
                   <Badge
                     variant={student.subscription_status === 'active' ? 'default' : 'secondary'}
-                    className={student.subscription_status === 'active' ? 'bg-secondary/20 text-secondary' : ''}
+                    className={student.subscription_status === 'active' ? 'bg-secondary/20 text-secondary' : 'bg-muted text-muted-foreground hover:bg-muted'}
                   >
                     {student.subscription_status === 'active' ? 'Activo' : 'Inactivo'}
                   </Badge>

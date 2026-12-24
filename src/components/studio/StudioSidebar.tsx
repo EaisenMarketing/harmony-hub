@@ -37,9 +37,9 @@ export const StudioSidebar = () => {
   const { signOut } = useAuth();
 
   return (
-    <aside className="w-64 shrink-0 h-screen sticky top-0 border-r border-white/10 bg-premium-dark/60 backdrop-blur-xl flex flex-col">
+    <aside className="w-64 shrink-0 h-screen sticky top-0 border-r border-white/10 bg-premium-dark flex flex-col">
       <div className="p-5 border-b border-white/10">
-        <p className="text-xs uppercase tracking-widest text-primary/80">Acorde Live</p>
+        <p className="text-xs uppercase tracking-widest text-white/60">Acorde Live</p>
         <h2 className="text-lg font-bold text-white">Mi Estudio</h2>
       </div>
 
@@ -53,7 +53,7 @@ export const StudioSidebar = () => {
               className={cn(
                 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
                 active
-                  ? 'bg-primary/15 text-primary'
+                  ? 'bg-primary text-white'
                   : 'text-white/70 hover:bg-white/5 hover:text-white',
               )}
             >

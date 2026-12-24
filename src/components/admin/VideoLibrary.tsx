@@ -194,7 +194,7 @@ export const VideoLibrary = () => {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="border-border/50">
             <CardContent className="pt-4">
               <div className="text-2xl font-bold">{stats.total}</div>
@@ -217,10 +217,6 @@ export const VideoLibrary = () => {
             <CardContent className="pt-4">
               <div className="text-2xl font-bold">🥁 {stats.drums}</div>
               <p className="text-sm text-muted-foreground">Batería</p>
-            </CardContent>
-          </Card>
-          <Card className="border-border/50 bg-accent/20">
-            <CardContent className="pt-4">
             </CardContent>
           </Card>
         </div>
