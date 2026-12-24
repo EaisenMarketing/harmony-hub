@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { aiChat, aiConfigured } from "../_shared/ai.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,8 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
+    if (!aiConfigured()) throw new Error('AI key is not configured');
 
     // Require authenticated user
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -74,13 +74,7 @@ Responde SOLO en JSON con esta estructura:
 
 NUNCA inventes un acorde si no puedes identificarlo. Si la imagen no es clara, pon detectedChord en null y explica en suggestions.`;
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+    const response = await aiChat({
         model: 'google/gemini-2.5-pro',
         messages: [
           { role: 'system', content: systemPrompt },
@@ -93,8 +87,7 @@ NUNCA inventes un acorde si no puedes identificarlo. Si la imagen no es clara, p
           },
         ],
         temperature: 0.2,
-      }),
-    });
+      });
 
     if (!response.ok) {
       const errText = await response.text();

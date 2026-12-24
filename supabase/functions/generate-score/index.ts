@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { aiChat, aiConfigured } from "../_shared/ai.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -73,8 +74,7 @@ serve(async (req) => {
     if (!prompt) return json({ error: 'Describe qué partitura quieres generar.' }, 400);
 
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) return json({ error: 'AI no configurada' }, 500);
+    if (!aiConfigured()) return json({ error: 'AI no configurada' }, 500);
 
     const system = `Eres un arreglista y profesor de música de Acorde Live. Generas partituras en un JSON estricto.
 
@@ -98,18 +98,14 @@ Reglas estrictas:
 - Instrumento: ${instrument}. ${CLEF_HINT[instrument]}
 - Para batería cada nota lleva "drums": ["kick"] o ["hihat","snare"] y "keys": [].`;
 
-    const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const res = await aiChat({
         model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: prompt },
         ],
         response_format: { type: 'json_object' },
-      }),
-    });
+      });
 
     if (res.status === 429) return json({ error: 'Demasiadas solicitudes, intenta en un momento.' }, 429);
     if (res.status === 402) return json({ error: 'Créditos de IA agotados.' }, 402);

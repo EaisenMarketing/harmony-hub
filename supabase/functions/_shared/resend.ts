@@ -149,7 +149,6 @@ export async function sendEmail(
 ): Promise<SendEmailResult> {
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-  if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
   if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY is not configured");
 
   const recipient = input.to.trim().toLowerCase();
@@ -187,12 +186,13 @@ export async function sendEmail(
     }
   }
 
-  const response = await fetch(`${GATEWAY_URL}/emails`, {
+  const response = await fetch(LOVABLE_API_KEY ? `${GATEWAY_URL}/emails` : "https://api.resend.com/emails", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${LOVABLE_API_KEY}`,
-      "X-Connection-Api-Key": RESEND_API_KEY,
+      // Sin Lovable se habla directo con Resend.
+      Authorization: `Bearer ${LOVABLE_API_KEY || RESEND_API_KEY}`,
+      ...(LOVABLE_API_KEY ? { "X-Connection-Api-Key": RESEND_API_KEY } : {}),
     },
     body: JSON.stringify({
       from: input.from ?? defaultFrom(),

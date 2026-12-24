@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { aiChat, aiConfigured } from "../_shared/ai.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -54,9 +55,8 @@ serve(async (req) => {
       });
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
+    if (!aiConfigured()) {
+      throw new Error('AI key is not configured');
     }
 
     const bodyIn = await req.json();
@@ -153,13 +153,7 @@ ${songContext}
 
 Identifica la canción original, recuerda la transcripción verificada y entrega el JSON con la armonía exacta. Verifica internamente antes de responder.`;
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+    const response = await aiChat({
         model: 'google/gemini-2.5-pro',
         messages: [
           { role: 'system', content: systemPrompt },
@@ -167,8 +161,7 @@ Identifica la canción original, recuerda la transcripción verificada y entrega
         ],
         temperature: 0.1,
         response_format: { type: 'json_object' },
-      }),
-    });
+      });
 
     if (!response.ok) {
       if (response.status === 429) {
