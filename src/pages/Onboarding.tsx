@@ -9,6 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { Seo } from '@/lib/seo';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -108,9 +109,16 @@ export default function OnboardingPage() {
     const { error } = mode === 'signup'
       ? await signUp(email, password, fullName)
       : await signIn(email, password);
+    const { data: { session } } = await supabase.auth.getSession();
     setBusy(false);
     if (error) {
       toast({ title: 'No pudimos continuar', description: error.message, variant: 'destructive' });
+      return;
+    }
+    // Sin sesión tras el registro: falta confirmar el correo.
+    if (!session) {
+      setMode('signin');
+      toast({ title: 'Revisa tu correo', description: `Enviamos un enlace a ${email}. Confírmalo y vuelve aquí para iniciar sesión.` });
       return;
     }
     saveTz.mutate(tz);
