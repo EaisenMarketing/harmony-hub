@@ -48,7 +48,7 @@ export const ImageUploader = ({ value, onChange, folder = 'thumbnails' }: ImageU
       const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
       const { data, error } = await supabase.storage
-        .from('course-content')
+        .from('course-images')
         .upload(fileName, file, {
           cacheControl: '3600',
           upsert: false,
@@ -58,7 +58,7 @@ export const ImageUploader = ({ value, onChange, folder = 'thumbnails' }: ImageU
 
       // Get public URL
       const { data: urlData } = supabase.storage
-        .from('course-content')
+        .from('course-images')
         .getPublicUrl(data.path);
 
       onChange(urlData.publicUrl);
@@ -85,10 +85,10 @@ export const ImageUploader = ({ value, onChange, folder = 'thumbnails' }: ImageU
     if (value) {
       try {
         const url = new URL(value);
-        const pathParts = url.pathname.split('/course-content/');
+        const pathParts = url.pathname.split('/course-images/');
         if (pathParts[1]) {
           await supabase.storage
-            .from('course-content')
+            .from('course-images')
             .remove([decodeURIComponent(pathParts[1])]);
         }
       } catch (error) {

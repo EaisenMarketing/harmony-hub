@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { useCreateCourse, useUpdateCourse } from '@/hooks/useAdminData';
 import { useToast } from '@/hooks/use-toast';
 import { ImageUploader } from './ImageUploader';
+import { INSTRUMENTS, type InstrumentId } from '@/lib/instruments';
 import type { Tables } from '@/integrations/supabase/types';
 
 interface CourseFormProps {
@@ -16,12 +17,6 @@ interface CourseFormProps {
   onClose: () => void;
   course?: Tables<'courses'> | null;
 }
-
-const instruments = [
-  { value: 'guitar', label: '🎸 Guitarra' },
-  { value: 'piano', label: '🎹 Piano' },
-  { value: 'drums', label: '🥁 Batería' },
-];
 
 const levels = [
   { value: 'beginner', label: 'Principiante' },
@@ -67,7 +62,7 @@ export const CourseForm = ({ open, onClose, course }: CourseFormProps) => {
     const courseData = {
       title,
       description,
-      instrument: instrument as 'guitar' | 'piano' | 'drums',
+      instrument: instrument as InstrumentId,
       level: level as 'beginner' | 'intermediate' | 'advanced',
       required_plan: requiredPlan as 'basic' | 'standard' | 'pro',
       duration_hours: durationHours ? parseInt(durationHours) : null,
@@ -126,8 +121,8 @@ export const CourseForm = ({ open, onClose, course }: CourseFormProps) => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {instruments.map((i) => (
-                    <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>
+                  {INSTRUMENTS.map((i) => (
+                    <SelectItem key={i.id} value={i.id}>{i.emoji} {i.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

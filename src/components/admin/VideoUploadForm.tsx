@@ -18,24 +18,16 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { VideoUploader } from './VideoUploader';
+import { INSTRUMENT_EMOJI } from '@/lib/instruments';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import type { Database } from '@/integrations/supabase/types';
-
-type InstrumentType = Database['public']['Enums']['instrument_type'];
 
 interface VideoUploadFormProps {
   open: boolean;
   onClose: () => void;
 }
-
-const instrumentLabels: Record<string, string> = {
-  guitar: '🎸 Guitarra',
-  piano: '🎹 Piano',
-  drums: '🥁 Batería',
-};
 
 export const VideoUploadForm = ({ open, onClose }: VideoUploadFormProps) => {
   const [selectedCourseId, setSelectedCourseId] = useState<string>('');
@@ -183,7 +175,7 @@ export const VideoUploadForm = ({ open, onClose }: VideoUploadFormProps) => {
               <SelectContent>
                 {courses.map((course) => (
                   <SelectItem key={course.id} value={course.id}>
-                    {instrumentLabels[course.instrument as InstrumentType]} {course.title}
+                    {INSTRUMENT_EMOJI[course.instrument]} {course.title}
                   </SelectItem>
                 ))}
               </SelectContent>

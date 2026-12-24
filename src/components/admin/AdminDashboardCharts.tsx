@@ -23,14 +23,9 @@ import {
 import { useInstructorDashboardStats, useAllActivityLogs } from '@/hooks/useInstructorData';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { instrumentLabel } from '@/lib/instruments';
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', '#fbbf24', '#8b5cf6'];
-
-const instrumentLabels: Record<string, string> = {
-  guitar: 'Guitarra',
-  piano: 'Piano',
-  drums: 'Batería',
-};
 
 const actionLabels: Record<string, string> = {
   course_created: 'Curso creado',
@@ -58,7 +53,7 @@ export const AdminDashboardCharts = () => {
 
   // Prepare pie chart data for instructors by instrument
   const instrumentData = Object.entries(stats?.instructorsByInstrument || {}).map(([key, value]) => ({
-    name: instrumentLabels[key] || key,
+    name: instrumentLabel(key),
     value,
   }));
 

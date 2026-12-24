@@ -5,6 +5,9 @@ import { Upload, Video, X, CheckCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
+// Límite por archivo del plan actual de Supabase (Storage > Settings).
+const MAX_MB = 50;
+
 interface VideoUploaderProps {
   value: string;
   onChange: (url: string) => void;
@@ -32,12 +35,10 @@ export const VideoUploader = ({ value, onChange, folder = 'videos' }: VideoUploa
       return;
     }
 
-    // Validate file size (max 500MB)
-    const maxSize = 500 * 1024 * 1024;
-    if (file.size > maxSize) {
+    if (file.size > MAX_MB * 1024 * 1024) {
       toast({
-        title: 'Archivo muy grande',
-        description: 'El tamaño máximo es 500MB',
+        title: 'El video es muy pesado',
+        description: `Pesa ${Math.ceil(file.size / 1024 / 1024)} MB y el máximo es ${MAX_MB} MB. Expórtalo con menos calidad o divídelo en partes.`,
         variant: 'destructive',
       });
       return;
@@ -132,7 +133,7 @@ export const VideoUploader = ({ value, onChange, folder = 'videos' }: VideoUploa
             Haz clic para subir un video
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            MP4, WebM, MOV o AVI (máx. 500MB)
+            MP4, WebM, MOV o AVI (máx. {MAX_MB} MB)
           </p>
         </div>
       )}

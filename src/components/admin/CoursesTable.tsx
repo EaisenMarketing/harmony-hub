@@ -24,14 +24,9 @@ import {
 import { useAdminCourses, useDeleteCourse, useCourseModules } from '@/hooks/useAdminData';
 import { CourseForm } from './CourseForm';
 import { ModuleLessonForm } from './ModuleLessonForm';
+import { INSTRUMENT_EMOJI } from '@/lib/instruments';
 import { useToast } from '@/hooks/use-toast';
 import type { Tables } from '@/integrations/supabase/types';
-
-const instrumentEmojis: Record<string, string> = {
-  guitar: '🎸',
-  piano: '🎹',
-  drums: '🥁',
-};
 
 const levelLabels: Record<string, string> = {
   beginner: 'Principiante',
@@ -100,7 +95,7 @@ export const CoursesTable = () => {
                     <p className="font-medium text-foreground leading-tight">{course.title}</p>
                     <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{course.description}</p>
                   </div>
-                  <span className="text-2xl shrink-0">{instrumentEmojis[course.instrument]}</span>
+                  <span className="text-2xl shrink-0">{INSTRUMENT_EMOJI[course.instrument]}</span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-xs">
@@ -206,7 +201,7 @@ export const CoursesTable = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <span className="text-xl">{instrumentEmojis[course.instrument]}</span>
+                      <span className="text-xl">{INSTRUMENT_EMOJI[course.instrument]}</span>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">{levelLabels[course.level]}</Badge>

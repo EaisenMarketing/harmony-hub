@@ -21,15 +21,12 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { VideoUploadForm } from './VideoUploadForm';
+import { INSTRUMENTS, INSTRUMENT_EMOJI, instrumentLabel } from '@/lib/instruments';
 import type { Database } from '@/integrations/supabase/types';
 
 type InstrumentType = Database['public']['Enums']['instrument_type'];
 
-const instrumentLabels: Record<string, string> = {
-  guitar: '🎸 Guitarra',
-  piano: '🎹 Piano',
-  drums: '🥁 Batería',
-};
+const withEmoji = (id: string) => `${INSTRUMENT_EMOJI[id] ?? '🎵'} ${instrumentLabel(id)}`;
 
 const levelLabels: Record<string, string> = {
   beginner: 'Principiante',
@@ -150,26 +147,19 @@ export const VideoLibrary = () => {
   }, [lessons, selectedInstrument, searchQuery]);
 
   const videosByInstrument = useMemo(() => {
-    const grouped: Record<string, LessonWithCourse[]> = {
-      guitar: [],
-      piano: [],
-      drums: [],
-    };
-
+    const grouped: Record<string, LessonWithCourse[]> = {};
     filteredLessons.forEach((lesson) => {
-      grouped[lesson.module.course.instrument].push(lesson);
+      (grouped[lesson.module.course.instrument] ??= []).push(lesson);
     });
-
     return grouped;
   }, [filteredLessons]);
 
-  const stats = useMemo(() => {
-    return {
-      total: lessons.length,
-      guitar: lessons.filter((l) => l.module.course.instrument === 'guitar').length,
-      piano: lessons.filter((l) => l.module.course.instrument === 'piano').length,
-      drums: lessons.filter((l) => l.module.course.instrument === 'drums').length,
-    };
+  const countByInstrument = useMemo(() => {
+    const counts: Record<string, number> = {};
+    lessons.forEach((l) => {
+      counts[l.module.course.instrument] = (counts[l.module.course.instrument] ?? 0) + 1;
+    });
+    return counts;
   }, [lessons]);
 
   if (isLoading) {
@@ -197,28 +187,18 @@ export const VideoLibrary = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="border-border/50">
             <CardContent className="pt-4">
-              <div className="text-2xl font-bold">{stats.total}</div>
+              <div className="text-2xl font-bold">{lessons.length}</div>
               <p className="text-sm text-muted-foreground">Total Videos</p>
             </CardContent>
           </Card>
-          <Card className="border-border/50 bg-primary/5">
-            <CardContent className="pt-4">
-              <div className="text-2xl font-bold">🎸 {stats.guitar}</div>
-              <p className="text-sm text-muted-foreground">Guitarra</p>
-            </CardContent>
-          </Card>
-          <Card className="border-border/50 bg-secondary/5">
-            <CardContent className="pt-4">
-              <div className="text-2xl font-bold">🎹 {stats.piano}</div>
-              <p className="text-sm text-muted-foreground">Piano</p>
-            </CardContent>
-          </Card>
-          <Card className="border-border/50 bg-destructive/5">
-            <CardContent className="pt-4">
-              <div className="text-2xl font-bold">🥁 {stats.drums}</div>
-              <p className="text-sm text-muted-foreground">Batería</p>
-            </CardContent>
-          </Card>
+          {INSTRUMENTS.map((i) => (
+            <Card key={i.id} className="border-border/50">
+              <CardContent className="pt-4">
+                <div className="text-2xl font-bold">{i.emoji} {countByInstrument[i.id] ?? 0}</div>
+                <p className="text-sm text-muted-foreground">{i.label}</p>
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
         {/* Filters */}
@@ -246,9 +226,9 @@ export const VideoLibrary = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todos los instrumentos</SelectItem>
-                  <SelectItem value="guitar">🎸 Guitarra</SelectItem>
-                  <SelectItem value="piano">🎹 Piano</SelectItem>
-                  <SelectItem value="drums">🥁 Batería</SelectItem>
+                  {INSTRUMENTS.map((i) => (
+                    <SelectItem key={i.id} value={i.id}>{withEmoji(i.id)}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -263,7 +243,7 @@ export const VideoLibrary = () => {
               <Card key={instrument} className="border-border/50">
                 <CardHeader className="pb-4">
                   <CardTitle className="text-lg flex items-center gap-2">
-                    {instrumentLabels[instrument as InstrumentType]}
+                    {withEmoji(instrument)}
                     <Badge variant="secondary">{videos.length} videos</Badge>
                   </CardTitle>
                 </CardHeader>
@@ -285,7 +265,7 @@ export const VideoLibrary = () => {
           <Card className="border-border/50">
             <CardHeader className="pb-4">
               <CardTitle className="text-lg flex items-center gap-2">
-                {instrumentLabels[selectedInstrument as InstrumentType]}
+                {withEmoji(selectedInstrument)}
                 <Badge variant="secondary">{filteredLessons.length} videos</Badge>
               </CardTitle>
             </CardHeader>
@@ -329,7 +309,7 @@ export const VideoLibrary = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <span className="text-2xl">
-                {selectedVideo && instrumentLabels[selectedVideo.module.course.instrument].split(' ')[0]}
+                {selectedVideo && (INSTRUMENT_EMOJI[selectedVideo.module.course.instrument] ?? '🎵')}
               </span>
               {selectedVideo?.title}
             </DialogTitle>
