@@ -19,7 +19,7 @@ import {
   readPendingInstrument,
 } from '@/lib/auth-redirect';
 import { INSTRUMENT_PLAN_MAP, isValidInstrument } from '@/lib/instrument-access';
-import { signInWithGoogle } from '@/lib/google-auth';
+import { googleEnabled, signInWithGoogle } from '@/lib/google-auth';
 
 
 const emailSchema = z.string().email('Email inválido').max(255, 'Email muy largo');
@@ -33,6 +33,9 @@ const Auth = () => {
   const { toast } = useToast();
 
   const [isLoading, setIsLoading] = useState(false);
+  const [google, setGoogle] = useState(false);
+  const [sentTo, setSentTo] = useState('');
+  useEffect(() => { void googleEnabled().then(setGoogle); }, []);
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
@@ -205,6 +208,7 @@ const Auth = () => {
         title: '¡Revisa tu email!',
         description: `Enviamos un enlace de verificación a ${signupEmail}. Confírmalo para activar tu cuenta.`,
       });
+      setSentTo(signupEmail);
       setSignupEmail('');
       setSignupPassword('');
       setSignupName('');
@@ -300,6 +304,7 @@ const Auth = () => {
           </CardHeader>
 
           <CardContent>
+            {google && (<>
             <Button
               type="button"
               variant="outline"
@@ -323,6 +328,7 @@ const Auth = () => {
                 <span className="bg-card px-2 text-muted-foreground">O continúa con email</span>
               </div>
             </div>
+            </>)}
             <Tabs value={defaultTab} onValueChange={(v) => setDefaultTab(v as 'login' | 'signup')} className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-6">
                 <TabsTrigger value="login">Iniciar Sesión</TabsTrigger>
@@ -419,6 +425,12 @@ const Auth = () => {
               </TabsContent>
               
               <TabsContent value="signup">
+                {sentTo && (
+                  <div role="status" className="mb-4 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm text-foreground">
+                    <p className="font-semibold">Te falta un paso: confirma tu correo</p>
+                    <p className="mt-1 break-words">Abre el mensaje que enviamos a <strong>{sentTo}</strong> y toca el enlace. Si no lo ves, busca en spam.</p>
+                  </div>
+                )}
                 <form onSubmit={handleSignup} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="signup-name">Nombre completo</Label>

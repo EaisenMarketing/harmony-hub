@@ -23,3 +23,10 @@ export async function signInWithGoogle(): Promise<{ error?: Error | null; redire
   window.location.assign(data.url);
   return { redirected: true };
 }
+
+/** Si Google está activado en el backend. El botón sale solo entonces, para no ofrecer algo que da error. */
+export const googleEnabled = async (): Promise<boolean> => {
+  if (onLovable()) return true;
+  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY } }).catch(() => null);
+  return res?.ok ? !!(await res.json()).external?.google : false;
+};
