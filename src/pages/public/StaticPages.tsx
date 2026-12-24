@@ -103,6 +103,7 @@ export function PrivacyPage() {
         <li>Progreso del curso, lecciones vistas, tareas enviadas.</li>
         <li>Datos de facturación gestionados por nuestro proveedor de pagos (no almacenamos tarjetas).</li>
       </ul>
+      <p><strong>Si entras con Google:</strong> recibimos tu nombre, tu correo y tu foto de perfil. Los usamos solo para crear tu cuenta y dejarte entrar. No vemos tu contraseña de Google ni tus correos, y no vendemos estos datos.</p>
       <h2>Uso</h2>
       <p>Utilizamos tus datos para prestar el servicio, mejorar el producto y contactarte con información relevante de tu cuenta.</p>
       <h2>Derechos</h2>
