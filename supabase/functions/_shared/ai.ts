@@ -3,6 +3,10 @@
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const LOVABLE_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 
+// Google ya no da los modelos 2.5 a cuentas nuevas (404).
+const geminiModel = (model: string) =>
+  model.replace(/^google\//, "").replace(/^gemini-2\.5-(pro|flash)$/, "gemini-3-flash-preview");
+
 export const aiConfigured = () => !!(Deno.env.get("GEMINI_API_KEY") || Deno.env.get("LOVABLE_API_KEY"));
 
 export function aiChat(body: { model: string; [key: string]: unknown }): Promise<Response> {
@@ -13,6 +17,6 @@ export function aiChat(body: { model: string; [key: string]: unknown }): Promise
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     // Lovable nombra los modelos "google/gemini-…"; Google, solo "gemini-…".
-    body: JSON.stringify(gemini ? { ...body, model: body.model.replace(/^google\//, "") } : body),
+    body: JSON.stringify(gemini ? { ...body, model: geminiModel(body.model) } : body),
   });
 }
