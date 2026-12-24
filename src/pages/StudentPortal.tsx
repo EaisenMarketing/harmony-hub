@@ -19,7 +19,7 @@ import { PracticeSection } from '@/components/student/PracticeSection';
 import { ScoresSection } from '@/components/student/ScoresSection';
 import { TeacherConsultSection } from '@/components/student/TeacherConsultSection';
 import { PracticeSubmissionsSection } from '@/components/practice/PracticeSubmissionsSection';
-import { CommunitySection } from '@/components/student/CommunitySection';
+import { CommunitySection } from '@/components/community/CommunitySection';
 import { ChordGeneratorModal } from '@/components/student/ChordGeneratorModal';
 import { MusicTheoryAssistant } from '@/components/student/MusicTheoryAssistant';
 import { PracticeCoachModal } from '@/components/student/PracticeCoachModal';

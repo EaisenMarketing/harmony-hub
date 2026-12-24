@@ -58,7 +58,7 @@ export const ChartWorkspace = ({
   const lyricsAbort = useRef<AbortController | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const player = useChartPlayer(doc, audio);
+  const player = useChartPlayer(doc, audio, clef === 'bass' ? 'bass' : 'guitar');
 
   // El audio de un chart guardado se recupera de este dispositivo.
   useEffect(() => {

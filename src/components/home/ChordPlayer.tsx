@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { GuitarHand, createMix, loadNotes, newAudioContext } from '@/lib/sound/bank';
 
 /** Trastes por cuerda, de la 6.ª (grave) a la 1.ª. null = no se toca. */
 interface Chord { name: string; frets: (number | null)[]; fingers: (number | null)[] }
@@ -10,50 +11,51 @@ const CHORDS: Chord[] = [
   { name: 'La menor', frets: [null, 0, 2, 2, 1, 0], fingers: [null, null, 2, 3, 1, null] },
 ];
 const OPEN = [40, 45, 50, 55, 59, 64];
+const ALL_NOTES = CHORDS.flatMap((c) => c.frets.flatMap((f, s) => (f === null ? [] : [OPEN[s] + f])));
 const STRING_NAMES = ['Mi grave', 'La', 'Re', 'Sol', 'Si', 'Mi aguda'];
 const FRETS = 4;
 const NUT = 14;
 const fretX = (f: number) => NUT + (f * (100 - NUT)) / FRETS;
 
-/** Cuerda pulsada (Karplus-Strong). */
-const pluck = (ctx: AudioContext, midi: number, at = 0) => {
-  const rate = ctx.sampleRate;
-  const period = Math.round(rate / (440 * 2 ** ((midi - 69) / 12)));
-  const buffer = ctx.createBuffer(1, rate * 2, rate);
-  const out = buffer.getChannelData(0);
-  for (let i = 0; i < period; i++) out[i] = Math.random() * 2 - 1;
-  for (let i = period; i < out.length; i++) out[i] = 0.4982 * (out[i - period] + out[i - period + 1]);
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  const gain = ctx.createGain();
-  gain.gain.value = 0.22;
-  src.connect(gain).connect(ctx.destination);
-  src.start(ctx.currentTime + at);
-};
-
 export function ChordPlayer() {
   const [chord, setChord] = useState(0);
   const [hits, setHits] = useState<number[]>([0, 0, 0, 0, 0, 0]);
-  const audio = useRef<AudioContext | null>(null);
+  const audio = useRef<{ ctx: AudioContext; hand: GuitarHand } | null>(null);
+  const section = useRef<HTMLElement>(null);
   const last = useRef(-1);
   const current = CHORDS[chord];
 
-  useEffect(() => () => { audio.current?.close(); }, []);
+  useEffect(() => () => { void audio.current?.ctx.close(); }, []);
+  // Las grabaciones se piden al acercarse a la sección, para que el primer toque ya suene.
+  useEffect(() => {
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); void loadNotes('guitar', ALL_NOTES); } }, { rootMargin: '600px' });
+    if (section.current) seen.observe(section.current);
+    return () => seen.disconnect();
+  }, []);
 
   const unlock = () => {
-    audio.current ??= new AudioContext();
-    if (audio.current.state === 'suspended') audio.current.resume();
-    return audio.current;
+    if (!audio.current) {
+      const ctx = newAudioContext();
+      audio.current = { ctx, hand: new GuitarHand(ctx, createMix(ctx).guitar) };
+    }
+    if (audio.current.ctx.state === 'suspended') void audio.current.ctx.resume();
+    return loadNotes('guitar', ALL_NOTES);
   };
-  const hit = (s: number, c = current, at = 0) => {
+  const shake = (s: number, wait = 0) => window.setTimeout(() => setHits((h) => h.map((n, i) => (i === s ? n + 1 : n))), wait);
+  const hit = (s: number, c = current) => {
     const fret = c.frets[s];
-    if (fret === null || !audio.current) return;
-    pluck(audio.current, OPEN[s] + fret, at);
-    window.setTimeout(() => setHits((h) => h.map((n, i) => (i === s ? n + 1 : n))), at * 1000);
+    const a = audio.current;
+    if (fret === null || !a) return;
+    a.hand.pluck(s, OPEN[s] + fret, a.ctx.currentTime, 4, 0.72);
+    shake(s);
   };
-  const strum = (c = current) => {
-    unlock();
-    c.frets.forEach((_, s) => hit(s, c, s * 0.055));
+  const strum = async (c = current) => {
+    await unlock();
+    const a = audio.current;
+    if (!a) return;
+    a.hand.mute(a.ctx.currentTime);
+    a.hand.strum(c.frets.map((f, s) => (f === null ? null : OPEN[s] + f)), a.ctx.currentTime + 0.03, { vel: 0.72, dur: 4 });
+    c.frets.forEach((f, s) => { if (f !== null) shake(s, 30 + s * 11); });
   };
   // Al pasar el dedo o el ratón de una cuerda a otra.
   const slide = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -66,7 +68,7 @@ export function ChordPlayer() {
   };
 
   return (
-    <section id="acorde" className="play on-green" aria-labelledby="acorde-t">
+    <section ref={section} id="acorde" className="play on-green" aria-labelledby="acorde-t">
       <div className="wrap">
         <div className="top">
           <h2 id="acorde-t" data-in>Toca tu primer acorde</h2>
@@ -74,14 +76,14 @@ export function ChordPlayer() {
         </div>
         <div className="chords" data-in style={{ '--i': 2 } as React.CSSProperties}>
           {CHORDS.map((c, i) => (
-            <button key={c.name} type="button" aria-pressed={i === chord} onClick={() => { setChord(i); strum(c); }}>{c.name}</button>
+            <button key={c.name} type="button" aria-pressed={i === chord} onClick={() => { setChord(i); void strum(c); }}>{c.name}</button>
           ))}
-          <button type="button" className="strum" onClick={() => strum()}>Rasguear</button>
+          <button type="button" className="strum" onClick={() => void strum()}>Rasguear</button>
         </div>
       </div>
       <div
         className="neck" role="group" aria-label={`Cuerdas de guitarra, acorde de ${current.name}`}
-        onPointerDown={() => { unlock(); last.current = -1; }} onPointerMove={slide} onPointerLeave={() => { last.current = -1; }}
+        onPointerDown={() => { void unlock(); last.current = -1; }} onPointerMove={slide} onPointerLeave={() => { last.current = -1; }}
       >
         <div className="fret nut" style={{ left: `${NUT}%` }} />
         {[1, 2, 3].map((f) => <div key={f} className="fret" style={{ left: `${fretX(f)}%` }} />)}
@@ -89,7 +91,7 @@ export function ChordPlayer() {
           <button
             key={`${n}-${hits[s]}`} type="button" tabIndex={-1}
             className={`string${hits[s] ? ' hit' : ''}${current.frets[s] === null ? ' mute' : ''}`}
-            style={{ top: `${s * 16.666}%` }} aria-label={`Cuerda ${n}`} onClick={() => { unlock(); hit(s); }}
+            style={{ top: `${s * 16.666}%` }} aria-label={`Cuerda ${n}`} onClick={() => { void unlock().then(() => hit(s)); }}
           >
             <i style={{ height: `${6 - s * 0.8}px` }} /><span>{current.frets[s] === null ? 'No' : n.split(' ')[0]}</span>
           </button>

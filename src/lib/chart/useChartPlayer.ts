@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { midiToFreq } from '@/lib/score/model';
+import { GuitarHand, createMix, loadDrums, loadNotes, newAudioContext, playDrum, playNote, type Mix } from '@/lib/sound/bank';
+import { drift, sway } from '@/lib/sound/grooves';
+import { bassFifth, bassRoot, guitarVoicing } from '@/lib/sound/voicings';
 import { beatAtTime, type ChartDoc } from './model';
-import { chordTones, mod12, transposeChord } from './theory';
+import { transposeChord } from './theory';
 
-/** Reproduce la canción original o, si no hay audio, los acordes con un piano sencillo. */
-export function useChartPlayer(doc: ChartDoc | null, audio: Blob | null) {
+/** Reproduce la canción original o, si no hay audio, los acordes con guitarra, bajo y batería. `lead` se oye por encima. */
+export function useChartPlayer(doc: ChartDoc | null, audio: Blob | null, lead: 'guitar' | 'bass' = 'guitar') {
   const url = useMemo(() => (audio ? URL.createObjectURL(audio) : null), [audio]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
   const elRef = useRef<HTMLAudioElement | null>(null);
-  const synth = useRef<{ ctx: AudioContext; at: number; from: number; next: number; out: GainNode } | null>(null);
+  const synth = useRef<{ ctx: AudioContext; at: number; from: number; next: number; mix: Mix; hand: GuitarHand } | null>(null);
   const posRef = useRef(0);
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -39,43 +41,53 @@ export function useChartPlayer(doc: ChartDoc | null, audio: Blob | null) {
   useEffect(() => { if (elRef.current) elRef.current.playbackRate = rate; }, [rate, url]);
 
   const startSynth = useCallback((from: number) => {
-    const ctx = new AudioContext();
-    const out = ctx.createGain();
-    out.gain.value = 0.5;
-    out.connect(ctx.destination);
+    const ctx = newAudioContext();
+    const mix = createMix(ctx);
+    mix.guitar.gain.value = lead === 'bass' ? 0.45 : 0.95;
+    mix.bass.gain.value = lead === 'bass' ? 1.25 : 0.8;
+    mix.drums.gain.value = 0.55;
     const d = docRef.current;
     const first = d ? d.beats.findIndex((b) => b >= from - 0.02) : 0;
-    synth.current = { ctx, out, at: ctx.currentTime + 0.08, from, next: Math.max(0, first) };
-  }, []);
+    // `at` infinito = todavía cargando: el tiempo no corre hasta que hay sonido.
+    const s = { ctx, mix, hand: new GuitarHand(ctx, mix.guitar), at: Infinity, from, next: Math.max(0, first) };
+    synth.current = s;
+    const chords = (d?.chords ?? []).filter((c) => c.root !== null).map((c) => transposeChord(c, d!.transpose));
+    void Promise.all([
+      loadNotes('guitar', chords.flatMap(guitarVoicing).filter((m): m is number => m !== null)),
+      loadNotes('bass', chords.flatMap((c) => [bassRoot(c)!, bassFifth(c)])),
+      loadDrums(['kick', 'snare', 'hat']),
+    ]).then(() => { if (synth.current === s) s.at = ctx.currentTime + 0.1; });
+  }, [lead]);
 
   /** Agenda por adelantado los pulsos del próximo medio segundo. */
   const schedule = useCallback((now: number) => {
     const s = synth.current;
     const d = docRef.current;
-    if (!s || !d) return;
+    if (!s || !d || s.at === Infinity) return;
     while (s.next < d.beats.length && d.beats[s.next] < now + 0.5 * rate) {
       const i = s.next++;
       const at = Math.max(s.ctx.currentTime, s.at + (d.beats[i] - s.from) / rate);
       const step = ((d.beats[i + 1] ?? d.beats[i] + 60 / d.tempo) - d.beats[i]) / rate;
-      const strong = (((i - d.downbeat) % d.meter) + d.meter) % d.meter === 0;
+      const pos = (((i - d.downbeat) % d.meter) + d.meter) % d.meter;
+      const half = d.meter === 6 ? 3 : d.meter === 3 ? -1 : 2;
       const c = [...d.chords].reverse().find((x) => x.beat <= i);
-      const tone = (midi: number, len: number, level: number, type: OscillatorType) => {
-        const o = s.ctx.createOscillator();
-        const g = s.ctx.createGain();
-        o.type = type;
-        o.frequency.value = midiToFreq(midi);
-        g.gain.setValueAtTime(0.0001, at);
-        g.gain.exponentialRampToValueAtTime(level, at + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-        o.connect(g).connect(s.out);
-        o.start(at);
-        o.stop(at + len + 0.02);
-      };
-      tone(strong ? 96 : 88, 0.04, 0.05, 'square');
+      const strong = pos === 0 || c?.beat === i;
+
+      const drum = (hit: 'kick' | 'snare' | 'hat', t: number, v: number) => playDrum(s.ctx, s.mix.drums, hit, t, sway(v));
+      drum('hat', at, pos === 0 ? 0.7 : 0.5);
+      if (d.meter !== 6) drum('hat', at + step / 2, 0.36);
+      if (pos === 0 || pos === half) drum(d.meter === 6 && pos === 3 ? 'snare' : 'kick', at, pos === 0 ? 0.8 : 0.6);
+      if (d.meter === 4 && pos % 2 === 1) drum('snare', at, 0.6);
+
       if (c && c.root !== null) {
         const v = transposeChord(c, d.transpose);
-        chordTones(v).forEach((pc) => tone(55 + mod12(pc - 55), step * 1.05, strong ? 0.14 : 0.09, 'triangle'));
-        if (strong || c.beat === i) tone(36 + mod12((v.bass ?? v.root!) - 36), step * 1.8, 0.3, 'triangle');
+        const frets = guitarVoicing(v);
+        s.hand.strum(frets, at + 0.004, { vel: sway(strong ? 0.72 : 0.5), dur: step * 1.3 });
+        if (!strong && d.meter !== 6) s.hand.strum(frets, at + step / 2 + Math.abs(drift(5)), { dir: 'up', vel: sway(0.42), dur: step * 0.8 });
+        const len = strong ? (d.meter === 4 ? 1.45 : 1.9) : 0.9;
+        if (strong) playNote(s.ctx, s.mix.bass, 'bass', bassRoot(v)!, at, step * len, 0.78);
+        else if (pos === half) playNote(s.ctx, s.mix.bass, 'bass', bassFifth(v), at, step * 0.95, 0.62);
+        if (d.meter === 4 && pos === 1) playNote(s.ctx, s.mix.bass, 'bass', bassRoot(v)!, at + step / 2, step * 0.45, 0.55);
       }
     }
   }, [rate]);

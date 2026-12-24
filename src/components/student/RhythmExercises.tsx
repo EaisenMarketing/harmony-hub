@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { loadDrums, playDrum } from '@/lib/sound/bank';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -380,22 +381,6 @@ function createClick(ctx: AudioContext, time: number, isDownbeat: boolean, dest:
   osc.stop(time + 0.06);
 }
 
-function createWoodblock(ctx: AudioContext, time: number, accent: boolean, dest: AudioNode) {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.value = accent ? 1800 : 1200;
-  filter.Q.value = 8;
-  osc.type = 'triangle';
-  osc.frequency.value = accent ? 1800 : 1200;
-  gain.gain.setValueAtTime(0, time);
-  gain.gain.linearRampToValueAtTime(accent ? 0.6 : 0.45, time + 0.002);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
-  osc.connect(filter).connect(gain).connect(dest);
-  osc.start(time);
-  osc.stop(time + 0.1);
-}
 
 // ───────────────────────────────────────────────────────────
 // Componente principal
@@ -415,6 +400,8 @@ export const RhythmExercises = () => {
     : EXERCISES.filter((e) => e.category === activeCategory);
 
   const ctxRef = useRef<AudioContext | null>(null);
+  /** Evita que arranque si se detuvo mientras cargaba. */
+  const turnRef = useRef(0);
   const masterRef = useRef<GainNode | null>(null);
   const schedulerRef = useRef<number | null>(null);
   const nextNoteTimeRef = useRef(0);
@@ -462,7 +449,7 @@ export const RhythmExercises = () => {
 
       // Patrón del ejercicio
       if (exerciseOn && exercise.pattern[step] === 1) {
-        createWoodblock(ctx, nextNoteTimeRef.current, isDownbeat, master);
+        playDrum(ctx, master, 'snare', nextNoteTimeRef.current, isDownbeat ? 0.85 : 0.6);
       }
 
       // Programar UI update
@@ -482,10 +469,13 @@ export const RhythmExercises = () => {
     schedulerRef.current = window.setTimeout(scheduler, 25);
   }, [bpm, stepsPerBeat, metronomeOn, exerciseOn, exercise]);
 
-  const start = useCallback(() => {
+  const start = useCallback(async () => {
     initAudio();
     const ctx = ctxRef.current;
     if (!ctx) return;
+    const turn = ++turnRef.current;
+    await loadDrums(['snare']);
+    if (turn !== turnRef.current) return;
     stepRef.current = 0;
     beatRef.current = 0;
     nextNoteTimeRef.current = ctx.currentTime + 0.05;
@@ -494,6 +484,7 @@ export const RhythmExercises = () => {
   }, [initAudio, scheduler]);
 
   const stop = useCallback(() => {
+    turnRef.current++;
     if (schedulerRef.current) {
       clearTimeout(schedulerRef.current);
       schedulerRef.current = null;

@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Check, Minus, Plus } from 'lucide-react';
-import { ChartSheet, DESKTOP_SHEET, PHONE_SHEET } from '@/components/chart/ChartSheet';
+import { Check, Minus, Play, Plus, Square } from 'lucide-react';
+import { ChartSheet, DESKTOP_SHEET, PHONE_SHEET, type Clef } from '@/components/chart/ChartSheet';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { soundingKey } from '@/lib/chart/model';
 import { keyName } from '@/lib/chart/theory';
+import { useChartPlayer } from '@/lib/chart/useChartPlayer';
 import { Seo } from '@/lib/seo';
 import { DEMO_CHART, DEMO_TABS } from '@/lib/teacher-demo';
 import { TEACHER_PLANS, TEACHER_PLAN_COMMON } from '@/lib/teacher-plans';
@@ -46,7 +47,11 @@ const LiveChart = () => {
   const mobile = useIsMobile();
   const [transpose, setTranspose] = useState(0);
   const [nashville, setNashville] = useState(false);
-  const doc = { ...DEMO_CHART, transpose };
+  const [clef, setClef] = useState<Clef>('treble');
+  const doc = useMemo(() => ({ ...DEMO_CHART, transpose, artist: clef === 'bass' ? 'Bajo' : 'Guitarra' }), [transpose, clef]);
+  const player = useChartPlayer(doc, null, clef === 'bass' ? 'bass' : 'guitar');
+  const { stop } = player;
+  useEffect(() => { stop(); }, [transpose, clef, stop]);
   const step = (n: number) => setTranspose((t) => { const v = t + n; return v > 6 ? v - 12 : v < -5 ? v + 12 : v; });
   const tool = 'grid h-11 w-11 place-items-center rounded-md text-slate-700 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
 
@@ -59,6 +64,19 @@ const LiveChart = () => {
             <span className="w-20 text-center text-sm font-semibold text-slate-900" aria-live="polite">Tono {keyName(soundingKey(doc))}</span>
             <button className={tool} onClick={() => step(1)} aria-label="Subir medio tono"><Plus className="h-4 w-4" /></button>
           </div>
+          <div className="flex rounded-md bg-slate-200/70 p-1" role="group" aria-label="Instrumento">
+            {([['treble', 'Guitarra'], ['bass', 'Bajo']] as const).map(([c, label]) => (
+              <button
+                key={c} aria-pressed={clef === c} onClick={() => setClef(c)}
+                className={cn('h-10 rounded px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500', clef === c ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button onClick={player.toggle} className={cn(tool, 'flex w-auto items-center gap-2 px-3 text-sm font-semibold')}>
+            {player.playing ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}{player.playing ? 'Detener' : 'Escuchar'}
+          </button>
           <button
             aria-pressed={nashville} onClick={() => setNashville((n) => !n)}
             className={cn('h-11 rounded-md px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500', nashville ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-slate-200')}
@@ -66,9 +84,9 @@ const LiveChart = () => {
             Ver en números
           </button>
         </div>
-        <ChartSheet doc={doc} version={nashville ? 'nashville' : 'chart'} size={mobile ? PHONE_SHEET : DESKTOP_SHEET} />
+        <ChartSheet doc={doc} version={nashville ? 'nashville' : 'chart'} clef={clef} beat={player.playing ? player.beat : null} size={mobile ? PHONE_SHEET : DESKTOP_SHEET} />
       </div>
-      <figcaption className="mt-4 text-sm text-white/60">Pruébalo: cambia el tono y todos los acordes se reescriben.</figcaption>
+      <figcaption className="mt-4 text-sm text-white/60">Pruébalo: cambia el tono y los acordes se reescriben. Elige Bajo y la misma canción sale en clave de fa.</figcaption>
     </figure>
   );
 };

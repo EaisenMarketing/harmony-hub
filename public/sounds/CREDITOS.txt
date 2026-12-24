@@ -1,0 +1,8 @@
+Grabaciones usadas en Acorde Live (recortadas y comprimidas):
+
+guitar    Spanish classical guitar, FreePats. CC0 1.0. https://github.com/freepats/spanish-classical-guitar
+electric  Emilyguitar, Karoryfer Samples. CC0 1.0. https://github.com/sfzinstruments/karoryfer.emilyguitar
+bass      Electric Bass YR (Andrea Biasior), FreePats. CC0 1.0. https://github.com/freepats/electric-bass-YR
+piano     Upright Piano KW, FreePats. CC0 1.0. https://github.com/freepats/upright-piano-KW
+drums     MuldjordKit (Lars Muldjord). CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
+          Drum samples provided by DrumGizmo.org. https://github.com/freepats/muldjordkit

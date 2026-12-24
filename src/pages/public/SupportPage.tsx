@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { Paperclip, X, FileIcon } from 'lucide-react';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { Seo } from '@/lib/seo';
+import { HumanCheck } from '@/components/public/HumanCheck';
+import { sendContact, type HumanAnswer } from '@/lib/contact';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -62,6 +64,8 @@ export default function SupportPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(true);
   const [isAuthed, setIsAuthed] = useState(false);
+  const [human, setHuman] = useState<HumanAnswer | null>(null);
+  const [round, setRound] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -127,6 +131,21 @@ export default function SupportPage() {
         if (v && v[0]) flat[k] = v[0];
       }
       setErrors(flat);
+      return;
+    }
+    // Sin sesión: el servidor comprueba que es una persona
+    if (!isAuthed) {
+      if (!human) { setFailMsg('Antes de enviar, toca las tres teclas de piano.'); return; }
+      setSending(true);
+      const fail = await sendContact({
+        full_name: parsed.data.full_name, email: parsed.data.email, message: parsed.data.message,
+        source: `support:${parsed.data.category}`,
+      }, human);
+      setSending(false);
+      setRound((r) => r + 1);
+      if (fail) { setFailMsg(fail); return; }
+      toast.success('Solicitud enviada', { description: 'Te responderemos por email en menos de 24 horas hábiles.' });
+      setForm({ ...form, message: '' });
       return;
     }
     setSending(true);
@@ -330,7 +349,8 @@ export default function SupportPage() {
                 )}
               </div>
 
-              {failMsg && <p className="text-sm text-red-400">{failMsg}</p>}
+              {!isAuthed && !loadingTickets && <HumanCheck round={round} onChange={setHuman} />}
+              {failMsg && <p role="alert" className="text-sm text-red-400">{failMsg}</p>}
               <button
                 disabled={sending}
                 className="rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 px-6 py-3 font-semibold text-white disabled:opacity-60"

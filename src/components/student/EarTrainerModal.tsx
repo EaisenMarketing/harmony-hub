@@ -1,3 +1,4 @@
+import { createMix, loadDrums, loadNotes, newAudioContext, playDrum, playNote } from '@/lib/sound/bank';
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -66,52 +67,34 @@ interface Session {
   tipsForImprovement?: string[];
 }
 
-const playNote = (ctx: AudioContext, freq: number, start: number, duration: number, gain = 0.25) => {
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.value = freq;
-  g.gain.setValueAtTime(0, start);
-  g.gain.linearRampToValueAtTime(gain, start + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.001, start + duration);
-  osc.connect(g).connect(ctx.destination);
-  osc.start(start);
-  osc.stop(start + duration + 0.05);
-};
-
-const playClick = (ctx: AudioContext, start: number, accent = false) => {
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = 'square';
-  osc.frequency.value = accent ? 1400 : 900;
-  g.gain.setValueAtTime(0.35, start);
-  g.gain.exponentialRampToValueAtTime(0.001, start + 0.08);
-  osc.connect(g).connect(ctx.destination);
-  osc.start(start);
-  osc.stop(start + 0.1);
-};
-
+/** Los ejercicios suenan con piano; los de ritmo, con una caja. */
 const playExercise = async (pb: Playback) => {
-  const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-  const now = ctx.currentTime + 0.05;
+  const ctx = newAudioContext();
+  const mix = createMix(ctx);
+  const midi = (note: string) => Math.round(69 + 12 * Math.log2(noteToFreq(note) / 440));
   if (pb.kind === 'interval' && pb.notes && pb.notes.length >= 2) {
-    playNote(ctx, noteToFreq(pb.notes[0]), now, 0.7);
-    playNote(ctx, noteToFreq(pb.notes[1]), now + 0.75, 0.7);
+    const [a, b] = pb.notes.map(midi);
+    await loadNotes('piano', [a, b]);
+    const now = ctx.currentTime + 0.05;
+    playNote(ctx, mix.piano, 'piano', a, now, 0.75, 0.7);
+    playNote(ctx, mix.piano, 'piano', b, now + 0.75, 1.4, 0.7);
   } else if (pb.kind === 'chord') {
     let notes = pb.notes && pb.notes.length ? pb.notes : [];
     if ((!notes.length) && pb.root && pb.chordType && CHORD_INTERVALS[pb.chordType]) {
       notes = CHORD_INTERVALS[pb.chordType].map((s) => transpose(pb.root!, s));
     }
-    notes.forEach((n) => playNote(ctx, noteToFreq(n), now, 1.4, 0.18));
+    const midis = notes.map(midi);
+    await loadNotes('piano', midis);
+    const now = ctx.currentTime + 0.05;
+    midis.forEach((m, i) => playNote(ctx, mix.piano, 'piano', m, now + i * 0.006, 2.4, 0.62));
   } else if (pb.kind === 'rhythm' && pb.pattern) {
-    const bpm = pb.bpm ?? 90;
-    const step = 60 / bpm / 2; // 8th notes
-    pb.pattern.forEach((v, i) => {
-      if (v) playClick(ctx, now + i * step, i % 4 === 0);
-    });
+    await loadDrums(['snare']);
+    const now = ctx.currentTime + 0.05;
+    const step = 60 / (pb.bpm ?? 90) / 2; // corcheas
+    pb.pattern.forEach((v, i) => { if (v) playDrum(ctx, mix.drums, 'snare', now + i * step, i % 4 === 0 ? 0.85 : 0.6); });
   }
-  // Clean up
-  setTimeout(() => ctx.close(), 4000);
+  const seconds = pb.kind === 'rhythm' ? ((pb.pattern?.length ?? 0) * 30) / (pb.bpm ?? 90) + 1.5 : 4;
+  setTimeout(() => ctx.close(), seconds * 1000);
 };
 
 interface HistoryRow {

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { PublicLayout } from '@/components/public/PublicLayout';
 import { Seo } from '@/lib/seo';
-import { supabase } from '@/integrations/supabase/client';
+import { HumanCheck } from '@/components/public/HumanCheck';
+import { sendContact, type HumanAnswer } from '@/lib/contact';
 
 const schema = z.object({
   full_name: z.string().trim().min(2, 'Nombre demasiado corto').max(100),
@@ -17,6 +18,8 @@ export default function ContactPage() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [failMsg, setFailMsg] = useState<string | null>(null);
+  const [human, setHuman] = useState<HumanAnswer | null>(null);
+  const [round, setRound] = useState(0);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,18 +33,19 @@ export default function ContactPage() {
       setErrors(flat);
       return;
     }
+    if (!human) {
+      setFailMsg('Antes de enviar, toca las tres teclas de piano.');
+      return;
+    }
     setSending(true);
-    const { error } = await (supabase as any).from('contact_leads').insert({
-      full_name: parsed.data.full_name,
-      email: parsed.data.email,
-      phone: parsed.data.phone || null,
-      message: parsed.data.message,
-      source: 'contact_page',
-      status: 'new',
-    });
+    const fail = await sendContact({
+      full_name: parsed.data.full_name, email: parsed.data.email, message: parsed.data.message,
+      phone: parsed.data.phone || undefined, source: 'contact_page',
+    }, human);
     setSending(false);
-    if (error) {
-      setFailMsg('No pudimos enviar tu mensaje. Escríbenos a hola@acordelive.com.');
+    if (fail) {
+      setFailMsg(fail);
+      setRound((r) => r + 1); // cada prueba sirve una vez
       return;
     }
     setSent(true);
@@ -104,7 +108,8 @@ export default function ContactPage() {
               />
               {errors.message && <p className="text-xs text-red-400 mt-1">{errors.message}</p>}
             </div>
-            {failMsg && <p className="text-sm text-red-400">{failMsg}</p>}
+            <HumanCheck round={round} onChange={setHuman} />
+            {failMsg && <p role="alert" className="text-sm text-red-400">{failMsg}</p>}
             <button
               disabled={sending}
               className="rounded-xl bg-gradient-to-r from-indigo-600 to-emerald-500 px-6 py-3 font-semibold text-white disabled:opacity-60"

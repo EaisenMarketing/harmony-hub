@@ -7,8 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Music, Guitar, Piano, Plus, Save, Trash2, X, Bookmark } from 'lucide-react';
 import { GuitarFretboardDiagram } from './GuitarFretboardDiagram';
 import { ScalePianoKeyboard } from './ScalePianoKeyboard';
-import { GuitarAudioEngine } from './GuitarAudioEngine';
-import { PianoAudioEngine } from './PianoAudioEngine';
+import { ProgressionPlayer } from './ProgressionPlayer';
+import { ScaleListen } from './ScaleListen';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -422,7 +422,7 @@ export const ChordProgressions = () => {
                 {newChords.length >= 2 && (
                   <div className="p-3 bg-muted/30 rounded-lg">
                     <p className="text-xs text-muted-foreground mb-2">Vista previa:</p>
-                    {instrument === 'piano' ? <PianoAudioEngine chords={newChords} /> : <GuitarAudioEngine chords={newChords} />}
+                    <ProgressionPlayer chords={newChords} instrument={instrument} />
                   </div>
                 )}
 
@@ -481,7 +481,7 @@ export const ChordProgressions = () => {
                 <CardTitle className="text-lg">{customProgs[selectedCustom].name}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {instrument === 'piano' ? <PianoAudioEngine chords={customProgs[selectedCustom].chords} /> : <GuitarAudioEngine chords={customProgs[selectedCustom].chords} />}
+                <ProgressionPlayer chords={customProgs[selectedCustom].chords} instrument={instrument} />
                 {customProgs[selectedCustom].description && (
                   <p className="text-sm text-muted-foreground">{customProgs[selectedCustom].description}</p>
                 )}
@@ -515,7 +515,7 @@ export const ChordProgressions = () => {
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
-              {instrument === 'piano' ? <PianoAudioEngine chords={prog.chords} /> : <GuitarAudioEngine chords={prog.chords} />}
+              <ProgressionPlayer chords={prog.chords} instrument={instrument} genre={prog.genre} />
 
               <div>
                 <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2">
@@ -531,7 +531,10 @@ export const ChordProgressions = () => {
                         <CardContent className="p-4 space-y-3">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <h4 className="font-semibold text-foreground">{scale.name}</h4>
-                            <Badge variant="outline" className="text-xs">{scale.mode}</Badge>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-xs">{scale.mode}</Badge>
+                              <ScaleListen notes={scale.notes} root={scale.root} instrument={instrument} />
+                            </div>
                           </div>
                           <p className="text-sm text-muted-foreground">{scale.description}</p>
                           <div className="flex gap-1.5 flex-wrap">

@@ -134,6 +134,12 @@ export function Footer({ cta = true }: { cta?: boolean }) {
             </p>
             <p className="text-white/40 text-sm">California, Estados Unidos</p>
           </div>
+          {/* La licencia de la batería (CC BY 4.0) pide este crédito visible. */}
+          <p className="mt-4 text-center text-xs text-white/50 md:text-left">
+            Batería: MuldjordKit, de Lars Muldjord. Drum samples provided by{' '}
+            <a href="https://drumgizmo.org" target="_blank" rel="noopener noreferrer" className="underline">DrumGizmo.org</a>,{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY 4.0</a>, recortada.
+          </p>
         </div>
       </div>
     </footer>

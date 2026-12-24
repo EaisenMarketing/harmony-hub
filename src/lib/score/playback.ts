@@ -1,7 +1,10 @@
 import {
-  DRUM_MAP, DYNAMIC_GAIN, SCORE_INSTRUMENTS, keyToMidi, midiToFreq, noteBeats,
-  type ScoreDoc, type ScoreNote,
+  DRUM_MAP, DYNAMIC_GAIN, keyToMidi, midiToFreq, noteBeats,
+  type ScoreDoc, type ScoreInstrument, type ScoreNote,
 } from './model';
+import {
+  createMix, loadDrums, loadNotes, newAudioContext, playDrum, playNote, type DrumHit, type Mix, type Voice,
+} from '@/lib/sound/bank';
 
 export interface FlatEvent {
   measure: number;
@@ -9,6 +12,8 @@ export interface FlatEvent {
   time: number;      // segundos desde el inicio
   duration: number;  // segundos
   midis: number[];
+  /** Cuerda de cada nota, si está escrita en tablatura. */
+  strings: (number | undefined)[];
   drums: number[];
   rest: boolean;
   /** Duración sonora real (staccato acorta, ligadura alarga). */
@@ -38,6 +43,7 @@ export function flattenScore(doc: ScoreDoc, fromMeasure = 0): FlatEvent[] {
           time: t,
           duration: dur,
           midis: n.rest ? [] : n.keys.map(keyToMidi),
+          strings: n.rest ? [] : n.keys.map((_, i) => n.tab?.[i]?.str),
           drums: n.rest ? [] : (n.drums ?? []).map((d) => DRUM_MAP[d].midi),
           rest: !!n.rest,
           sustain,
@@ -50,87 +56,56 @@ export function flattenScore(doc: ScoreDoc, fromMeasure = 0): FlatEvent[] {
   return out;
 }
 
-type Timbre = 'pluck' | 'piano' | 'brass' | 'drums';
+const VOICE: Partial<Record<ScoreInstrument, Voice>> = { guitar: 'guitar', electric_guitar: 'electric', bass: 'bass', piano: 'piano' };
+const DRUM_HIT: Record<number, DrumHit> = { 36: 'kick', 38: 'snare', 42: 'hat', 46: 'openhat', 49: 'crash', 51: 'ride', 48: 'tom1', 45: 'tom2', 41: 'tom4' };
 
-function playTone(ctx: AudioContext, out: GainNode, freq: number, at: number, dur: number, timbre: Timbre, level = 1) {
+/** Trompeta: la única que no tiene grabación. */
+function playBrass(ctx: AudioContext, out: AudioNode, freq: number, at: number, dur: number, level = 1) {
   const g = ctx.createGain();
-  g.connect(out);
-  const osc = ctx.createOscillator();
-  const osc2 = ctx.createOscillator();
-
-  if (timbre === 'pluck') {
-    osc.type = 'triangle'; osc2.type = 'sawtooth';
-  } else if (timbre === 'piano') {
-    osc.type = 'triangle'; osc2.type = 'sine';
-  } else {
-    osc.type = 'sawtooth'; osc2.type = 'square';
-  }
-  osc.frequency.value = freq;
-  osc2.frequency.value = freq * 2.001;
-
-  const g2 = ctx.createGain();
-  g2.gain.value = timbre === 'brass' ? 0.18 : 0.08;
-  osc2.connect(g2); g2.connect(g);
-  osc.connect(g);
-
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = timbre === 'brass' ? 3200 : 4800;
-
-  const peak = 0.22 * Math.min(1.4, Math.max(0.2, level));
-  const attack = timbre === 'brass' ? 0.06 : 0.005;
-  const release = timbre === 'pluck' ? Math.min(dur, 0.9) : 0.18;
+  filter.frequency.setValueAtTime(900, at);
+  filter.frequency.linearRampToValueAtTime(3200, at + 0.07);
+  const osc = ctx.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.value = freq;
+  const peak = 0.16 * Math.min(1.4, Math.max(0.2, level));
   g.gain.setValueAtTime(0.0001, at);
-  g.gain.linearRampToValueAtTime(peak, at + attack);
-  if (timbre === 'pluck') {
-    g.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(0.25, dur * 1.1));
-  } else {
-    g.gain.setValueAtTime(peak * 0.85, at + Math.max(attack, dur - release));
-    g.gain.exponentialRampToValueAtTime(0.0001, at + dur + release);
-  }
-  osc.start(at); osc2.start(at);
-  const stopAt = at + dur + release + 0.4;
-  osc.stop(stopAt); osc2.stop(stopAt);
+  g.gain.linearRampToValueAtTime(peak, at + 0.05);
+  g.gain.setValueAtTime(peak * 0.85, at + Math.max(0.05, dur - 0.08));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.1);
+  osc.connect(filter).connect(g).connect(out);
+  osc.start(at);
+  osc.stop(at + dur + 0.2);
 }
 
-function playDrum(ctx: AudioContext, out: GainNode, midi: number, at: number) {
-  const g = ctx.createGain();
-  g.connect(out);
-  if (midi === 36) { // kick
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(140, at);
-    o.frequency.exponentialRampToValueAtTime(45, at + 0.12);
-    g.gain.setValueAtTime(0.9, at);
-    g.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
-    o.connect(g); o.start(at); o.stop(at + 0.35);
-    return;
+const busFor = (mix: Mix, voice: Voice) => (voice === 'electric' ? mix.guitar : mix[voice]);
+const loadFor = (instrument: ScoreInstrument, midis: number[]) => {
+  const voice = VOICE[instrument];
+  return voice ? loadNotes(voice, midis) : instrument === 'drums' ? loadDrums() : Promise.resolve(true);
+};
+
+/** En la guitarra cada cuerda sigue sonando hasta que se vuelve a tocar. */
+function ringing(events: FlatEvent[], i: number, k: number): number {
+  const e = events[i];
+  const str = e.strings[k];
+  if (str === undefined || e.sustain < e.duration * 0.6) return e.sustain;
+  for (let j = i + 1; j < events.length; j++) {
+    const gap = events[j].time - e.time;
+    if (gap > 2.4 || events[j].rest || events[j].strings.includes(str)) return Math.max(e.sustain, Math.min(gap, 2.4));
   }
-  const len = midi === 49 || midi === 46 || midi === 51 ? 0.6 : 0.18;
-  const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-  const f = ctx.createBiquadFilter();
-  if (midi === 38) { f.type = 'bandpass'; f.frequency.value = 1800; }
-  else if (midi === 42) { f.type = 'highpass'; f.frequency.value = 7000; }
-  else if (midi === 46) { f.type = 'highpass'; f.frequency.value = 5200; }
-  else if (midi === 49 || midi === 51) { f.type = 'highpass'; f.frequency.value = 3800; }
-  else { f.type = 'bandpass'; f.frequency.value = 320; }
-  g.gain.setValueAtTime(midi === 38 ? 0.6 : 0.35, at);
-  g.gain.exponentialRampToValueAtTime(0.001, at + len);
-  src.connect(f); f.connect(g); src.start(at);
+  return Math.max(e.sustain, 2.4);
 }
 
-function playClick(ctx: AudioContext, out: GainNode, at: number, strong: boolean) {
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = 'square';
-  o.frequency.value = strong ? 1600 : 1100;
-  g.gain.setValueAtTime(0.12, at);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
-  o.connect(g); g.connect(out); o.start(at); o.stop(at + 0.06);
+function playEvent(ctx: AudioContext, mix: Mix, instrument: ScoreInstrument, events: FlatEvent[], i: number, at: number) {
+  const e = events[i];
+  const voice = VOICE[instrument];
+  const vel = Math.min(1, e.gain * 0.8) * (e.index === 0 ? 1.06 : 0.94 + Math.random() * 0.08);
+  if (instrument === 'drums') e.drums.forEach((m) => playDrum(ctx, mix.drums, DRUM_HIT[m] ?? 'tom3', at, vel));
+  else if (voice) {
+    const rings = voice === 'guitar' || voice === 'electric';
+    e.midis.forEach((m, k) => playNote(ctx, busFor(mix, voice), voice, m, at + k * (rings ? 0.012 : 0.004), rings ? ringing(events, i, k) : e.sustain, vel));
+  } else e.midis.forEach((m) => playBrass(ctx, mix.piano, midiToFreq(m), at, e.sustain, e.gain));
 }
 
 export interface PlayHandle {
@@ -146,45 +121,40 @@ export function playScore(
     onEnd?: () => void;
   } = {},
 ): PlayHandle {
-  const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new AC();
-  const master = ctx.createGain();
-  master.gain.value = 0.9;
-  master.connect(ctx.destination);
-
-  const timbre = SCORE_INSTRUMENTS[doc.instrument].timbre;
+  const ctx = newAudioContext();
+  const mix = createMix(ctx);
   const events = flattenScore(doc, opts.fromMeasure ?? 0);
-  const start = ctx.currentTime + 0.12;
   const timers: number[] = [];
   let stopped = false;
 
-  events.forEach((e) => {
-    const at = start + e.time;
-    if (!e.rest) {
-      if (timbre === 'drums') e.drums.forEach((m) => playDrum(ctx, master, m, at));
-      else e.midis.forEach((m) => playTone(ctx, master, midiToFreq(m), at, e.sustain, timbre, e.gain));
-    }
-    if (opts.onEvent) {
-      timers.push(window.setTimeout(() => { if (!stopped) opts.onEvent?.(e); }, (at - ctx.currentTime) * 1000));
-    }
-  });
-
-  const total = events.length ? events[events.length - 1].time + events[events.length - 1].duration : 0;
-
-  if (opts.metronome) {
-    const spb = 60 / Math.max(20, doc.tempo);
-    const beatsBar = parseInt(doc.time_signature.split('/')[0], 10) || 4;
-    for (let b = 0; b * spb < total; b++) {
-      playClick(ctx, master, start + b * spb, b % beatsBar === 0);
-    }
-  }
-
-  timers.push(window.setTimeout(() => {
+  void Promise.all([
+    loadFor(doc.instrument, events.flatMap((e) => e.midis)),
+    opts.metronome ? loadDrums(['hat']) : null,
+  ]).then(() => {
     if (stopped) return;
-    opts.onEvent?.(null);
-    opts.onEnd?.();
-    ctx.close().catch(() => undefined);
-  }, (total + 0.6) * 1000));
+    const start = ctx.currentTime + 0.12;
+    events.forEach((e, i) => {
+      const at = start + e.time;
+      if (!e.rest) playEvent(ctx, mix, doc.instrument, events, i, at);
+      if (opts.onEvent) {
+        timers.push(window.setTimeout(() => { if (!stopped) opts.onEvent?.(e); }, (at - ctx.currentTime) * 1000));
+      }
+    });
+    const total = events.length ? events[events.length - 1].time + events[events.length - 1].duration : 0;
+
+    if (opts.metronome) {
+      const spb = 60 / Math.max(20, doc.tempo);
+      const beatsBar = parseInt(doc.time_signature.split('/')[0], 10) || 4;
+      for (let b = 0; b * spb < total; b++) playDrum(ctx, mix.drums, 'hat', start + b * spb, b % beatsBar === 0 ? 0.8 : 0.5);
+    }
+
+    timers.push(window.setTimeout(() => {
+      if (stopped) return;
+      opts.onEvent?.(null);
+      opts.onEnd?.();
+      ctx.close().catch(() => undefined);
+    }, (total + 1.2) * 1000));
+  });
 
   return {
     stop: () => {
@@ -198,14 +168,11 @@ export function playScore(
 
 /** Vista previa de una nota o acorde al hacer clic. */
 export function previewNote(doc: ScoreDoc, note: ScoreNote) {
-  const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new AC();
-  const g = ctx.createGain();
-  g.gain.value = 0.9;
-  g.connect(ctx.destination);
-  const timbre = SCORE_INSTRUMENTS[doc.instrument].timbre;
-  const at = ctx.currentTime + 0.02;
-  if (timbre === 'drums') (note.drums ?? []).forEach((d) => playDrum(ctx, g, DRUM_MAP[d].midi, at));
-  else note.keys.forEach((k) => playTone(ctx, g, midiToFreq(keyToMidi(k)), at, 0.5, timbre));
-  window.setTimeout(() => ctx.close().catch(() => undefined), 1600);
+  if (note.rest) return;
+  const ctx = newAudioContext();
+  const [event] = flattenScore({ ...doc, content: { measures: [{ notes: [{ ...note, dynamic: undefined, duration: 'q' }] }] }, tempo: 90 });
+  void loadFor(doc.instrument, event.midis).then(() => {
+    playEvent(ctx, createMix(ctx), doc.instrument, [event], 0, ctx.currentTime + 0.02);
+    window.setTimeout(() => ctx.close().catch(() => undefined), 2600);
+  });
 }
