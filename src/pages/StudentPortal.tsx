@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom';
 import logo from '@/assets/logo.webp';
-import { LogOut } from 'lucide-react';
+import { ListMusic, Loader2, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { StudentSidebar } from '@/components/student/StudentSidebar';
@@ -46,6 +46,8 @@ import {
 } from '@/hooks/useStudentData';
 import { useUserPlan } from '@/hooks/useCourseViewer';
 import { MobileBottomNav } from '@/components/student/MobileBottomNav';
+
+const ChartsSection = lazy(() => import('@/components/chart/ChartsSection'));
 
 const StudentPortal = () => {
   const { user, loading, signOut } = useAuth();
@@ -101,6 +103,12 @@ const StudentPortal = () => {
         return <PracticeSection />;
       case '/portal/partituras':
         return <ScoresSection />;
+      case '/portal/charts':
+        return (
+          <AIToolGate toolKey="song_analyzer" toolName="Charts con IA" buttonLabel="Desbloquear Charts con IA">
+            <Suspense fallback={<Loader2 className="w-6 h-6 animate-spin text-primary" />}><ChartsSection /></Suspense>
+          </AIToolGate>
+        );
       case '/portal/consultas':
         return <TeacherConsultSection />;
       case '/portal/comunidad':
@@ -179,6 +187,10 @@ const StudentPortal = () => {
                 <AIToolGate toolKey="song_analyzer" toolName="Analizador de canciones IA" buttonLabel="Canciones">
                   <SongAnalyzerModal userPlan={userPlan} />
                 </AIToolGate>
+                <Button variant="outline" className="gap-2" onClick={() => navigate('/portal/charts')}>
+                  <ListMusic className="w-4 h-4" />
+                  Charts con IA
+                </Button>
                 <SongLibraryModal userPlan={userPlan} />
               </div>
             </header>

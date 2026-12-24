@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fuente musical (SMuFL) para los charts */
+@font-face {
+  font-family: Bravura;
+  src: url('/fonts/bravura.woff2') format('woff2');
+  font-display: block;
+}
+
 @layer base {
   :root {
     /* Partituras (papel claro siempre, para legibilidad musical) */

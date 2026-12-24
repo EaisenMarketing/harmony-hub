@@ -33,6 +33,7 @@ const SupportPage = lazy(() => import("./pages/public/SupportPage"));
 const FreeMaterialPage = lazy(() => import("./pages/public/FreeMaterialPage"));
 const LeadCapturePage = lazy(() => import("./pages/public/LeadCapturePage"));
 const StudioLandingPage = lazy(() => import("./pages/public/StudioLandingPage"));
+const SharedChartPage = lazy(() => import("./pages/public/SharedChartPage"));
 const UnsubscribePage = lazy(() => import("./pages/public/UnsubscribePage"));
 // (StaticPages se carga vía helper S abajo)
 
@@ -84,6 +85,7 @@ const App = () => (
         <Route path="/politica-de-cancelacion" element={S('CancelPolicyPage')} />
         <Route path="/clases/:code" element={<WithData><LeadCapturePage /></WithData>} />
         <Route path="/baja" element={<WithData><UnsubscribePage /></WithData>} />
+        <Route path="/chart/:code" element={<WithAuth><SharedChartPage /></WithAuth>} />
         <Route path="/material-gratis" element={<FreeMaterialPage />} />
         <Route path="/material-gratis/:slug" element={<FreeMaterialPage />} />
 

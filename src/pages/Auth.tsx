@@ -17,7 +17,7 @@ import {
   readPendingInstrument,
 } from '@/lib/auth-redirect';
 import { INSTRUMENT_PLAN_MAP, isValidInstrument } from '@/lib/instrument-access';
-import { lovable } from '@/integrations/lovable';
+import { signInWithGoogle } from '@/lib/google-auth';
 
 
 const emailSchema = z.string().email('Email inválido').max(255, 'Email muy largo');
@@ -210,12 +210,7 @@ const Auth = () => {
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
-    const result = await lovable.auth.signInWithOAuth('google', {
-      redirect_uri: `${window.location.origin}/auth/callback`,
-      extraParams: {
-        prompt: 'select_account',
-      },
-    });
+    const result = await signInWithGoogle();
     if (result.error) {
       toast({
         title: 'Error',

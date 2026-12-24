@@ -43,6 +43,7 @@ export const useMyScores = () => {
       const { data, error } = await supabase
         .from('scores')
         .select('*')
+        .is('content->chart', null)
         .order('updated_at', { ascending: false });
       if (error) throw error;
       return ((data ?? []) as unknown as ScoreRow[]).map(toDoc);
