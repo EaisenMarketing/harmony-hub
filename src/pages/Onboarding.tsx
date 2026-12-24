@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, ChevronLeft, CreditCard, Loader2, Music, Sparkles } from 'lucide-react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Check, ChevronLeft, Loader2, Music, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -12,6 +11,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Seo } from '@/lib/seo';
 import { useToast } from '@/hooks/use-toast';
+import { authErrorMessage } from '@/lib/auth-errors';
+import { RequestPlan } from '@/components/RequestPlan';
 import {
   MEMBERSHIP_PLANS, MEMBERSHIP_PLAN_MAP, isMembershipPlan, LEVELS, TRIAL_DISCLAIMER,
   formatMoney, trialEndCopy, browserTimezone, nextGroupOccurrence, formatInTimezone,
@@ -19,15 +20,16 @@ import {
 } from '@/lib/membership';
 import {
   useEntitlement, useInstrumentsCatalog, useCompatibleGroups, useStartTrial,
-  useSetActiveInstrument, useJoinGroup, useSaveTimezone, useSavePaymentMethod, useCanStartTrial,
+  useSetActiveInstrument, useJoinGroup, useSaveTimezone, useCanStartTrial,
 } from '@/hooks/useMembership';
+import { useMyStudioMembership } from '@/hooks/useTeacherStudio';
 import type { InstrumentSlug } from '@/lib/instrument-access';
 
 const TOTAL_STEPS = 6;
 const STEP_TITLES = [
   'Elige tu plan',
   'Crea tu cuenta',
-  'Método de pago',
+  'Empieza tu prueba',
   'Elige tu instrumento',
   'Nivel y horario',
   '¡Bienvenido a Acorde Live!',
@@ -44,13 +46,13 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(1);
 
   const { data: ent } = useEntitlement();
+  const { data: myStudio } = useMyStudioMembership();
   const { data: canTrial } = useCanStartTrial();
   const { data: instruments } = useInstrumentsCatalog();
   const startTrial = useStartTrial();
   const setInstrument = useSetActiveInstrument();
   const joinGroup = useJoinGroup();
   const saveTz = useSaveTimezone();
-  const savePm = useSavePaymentMethod();
 
   // Paso 2 — cuenta
   const [mode, setMode] = useState<'signup' | 'signin'>('signup');
@@ -58,13 +60,6 @@ export default function OnboardingPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-
-  // Paso 3 — pago
-  const [cardName, setCardName] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExp, setCardExp] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
-  const [acceptTrial, setAcceptTrial] = useState(false);
 
   // Paso 4/5
   const [instrument, setInstrumentSel] = useState<InstrumentSlug | null>(null);
@@ -90,13 +85,15 @@ export default function OnboardingPage() {
     if (ent?.level_key && !level) setLevel(ent.level_key);
   }, [ent, instrument, level]);
 
+  const hasMembership = !!ent && (ent.status === 'trialing' || ent.status === 'active' || ent.is_admin);
+
   // Candado: no se puede llegar a los pasos posteriores al pago sin sesión
   // y sin una membresía real (prueba activa / suscripción / estudio).
   useEffect(() => {
     if (step >= 3 && !user) setStep(2);
-    const hasMembership = !!ent && (ent.status === 'trialing' || ent.status === 'active' || ent.is_admin);
     if (step >= 4 && !hasMembership) setStep(3);
-  }, [step, user, ent]);
+    if (step === 3 && user && hasMembership) setStep(4);
+  }, [step, user, hasMembership]);
 
   const progress = useMemo(() => (step / TOTAL_STEPS) * 100, [step]);
 
@@ -112,7 +109,7 @@ export default function OnboardingPage() {
     const { data: { session } } = await supabase.auth.getSession();
     setBusy(false);
     if (error) {
-      toast({ title: 'No pudimos continuar', description: error.message, variant: 'destructive' });
+      toast({ title: 'No pudimos continuar', description: authErrorMessage(error.message), variant: 'destructive' });
       return;
     }
     // Sin sesión tras el registro: falta confirmar el correo.
@@ -125,36 +122,9 @@ export default function OnboardingPage() {
     setStep(3);
   };
 
-  const handlePayment = async () => {
-    if (!acceptTrial) {
-      toast({ title: 'Falta confirmar', description: 'Confirma los términos de la prueba gratuita.', variant: 'destructive' });
-      return;
-    }
-    const digits = cardNumber.replace(/\D/g, '');
-    if (digits.length < 13 || cardCvc.replace(/\D/g, '').length < 3 || !/^\d{2}\/\d{2}$/.test(cardExp)) {
-      toast({ title: 'Método de pago inválido', description: 'Revisa el número, la fecha (MM/AA) y el CVC.', variant: 'destructive' });
-      return;
-    }
-    setBusy(true);
-    const [mm, yy] = cardExp.split('/');
-    await savePm.mutateAsync({
-      brand: 'card', last4: digits.slice(-4),
-      exp_month: Number(mm), exp_year: 2000 + Number(yy),
-    });
-    if (canTrial !== false) {
-      try {
-        await startTrial.mutateAsync({ plan, instrument: null });
-      } catch {
-        setBusy(false);
-        return;
-      }
-    }
-    setBusy(false);
-    // Nunca conservamos los datos completos de la tarjeta en memoria.
-    setCardNumber('');
-    setCardCvc('');
-    setCardExp('');
-    setStep(4);
+  const handleTrial = async () => {
+    // El hook avisa si falla; al activarse la prueba, el candado de arriba pasa al siguiente paso.
+    await startTrial.mutateAsync({ plan, instrument: null }).catch(() => null);
   };
 
   const handleInstrument = async () => {
@@ -181,6 +151,9 @@ export default function OnboardingPage() {
     } catch { /* toast en el hook */ }
   };
 
+  // Alumno de un estudio en pausa: se lo explicamos, en vez de venderle otro plan (salvo que venga de los precios).
+  if (ent && !hasMembership && myStudio && !planParam) return <Navigate to="/mi-estudio" replace />;
+
   return (
     <div className="min-h-screen bg-[hsl(222,47%,5%)] text-white">
       <Seo title="Empezar en Acorde Live" description="Activa tu prueba gratis de 3 días, elige tu instrumento y tu horario de clase grupal." path="/empezar" />
@@ -189,7 +162,12 @@ export default function OnboardingPage() {
           <div className="flex items-center justify-between mb-3">
             <button
               type="button"
-              onClick={() => (step > 1 ? setStep(step - 1) : navigate('/'))}
+              onClick={() => {
+                // Con sesión y prueba activas, los pasos 2 y 3 ya no aplican.
+                if (step === 4 && confirmInstrument) setConfirmInstrument(false);
+                else if (step === 1 || step === 4) navigate('/');
+                else setStep(step === 3 && user ? 1 : step - 1);
+              }}
               className="text-sm text-white/50 hover:text-white flex items-center gap-1"
             >
               <ChevronLeft className="w-4 h-4" /> Atrás
@@ -199,7 +177,7 @@ export default function OnboardingPage() {
             </span>
           </div>
           <Progress value={progress} className="h-2 bg-white/10" />
-          <h1 className="text-2xl md:text-3xl font-black mt-5">{STEP_TITLES[step - 1]}</h1>
+          <h1 className="text-2xl md:text-3xl font-black mt-5">{step === 3 && canTrial === false ? 'Activa tu plan' : STEP_TITLES[step - 1]}</h1>
         </div>
 
         {/* PASO 1 — PLAN */}
@@ -231,6 +209,9 @@ export default function OnboardingPage() {
               </button>
             ))}
             <p className="md:col-span-3 text-center text-xs text-white/40">
+              ¿Quieres dar clases?{' '}
+              <Link to="/maestros/planes" className="underline text-white/80">Crea tu propio estudio</Link>.
+              <br />
               Todos los planes incluyen <strong className="text-white/70">1 instrumento</strong>. Los planes cambian los beneficios, no la cantidad de instrumentos.
             </p>
           </div>
@@ -261,52 +242,38 @@ export default function OnboardingPage() {
               {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />} Continuar
             </Button>
             <p className="text-xs text-white/40">
-              Plan seleccionado: <strong className="text-white/70">{planInfo.name}</strong> · {formatMoney(planInfo.priceUsd)}/mes después de la prueba.
+              Plan elegido: <strong className="text-white/70">{planInfo.name}</strong>. Empiezas con 3 días gratis, sin tarjeta.
             </p>
           </div>
         )}
 
-        {/* PASO 3 — PAGO */}
+        {/* PASO 3 — PRUEBA (sin tarjeta mientras no haya cobro en línea) */}
         {step === 3 && (
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 space-y-5">
-            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4">
-              <p className="text-sm font-semibold text-emerald-300 mb-1">Prueba gratis de 3 días</p>
-              <p className="text-sm text-white/80">{TRIAL_DISCLAIMER}</p>
-            </div>
-            <div className="grid gap-4">
-              <div>
-                <Label htmlFor="pm-name">Nombre en la tarjeta</Label>
-                <Input id="pm-name" value={cardName} onChange={(e) => setCardName(e.target.value)} className="bg-white/5 border-white/10" />
-              </div>
-              <div>
-                <Label htmlFor="pm-num">Número de tarjeta</Label>
-                <Input id="pm-num" inputMode="numeric" placeholder="4242 4242 4242 4242" value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} className="bg-white/5 border-white/10" />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="pm-exp">Vencimiento (MM/AA)</Label>
-                  <Input id="pm-exp" placeholder="08/29" value={cardExp} onChange={(e) => setCardExp(e.target.value)} className="bg-white/5 border-white/10" />
-                </div>
-                <div>
-                  <Label htmlFor="pm-cvc">CVC</Label>
-                  <Input id="pm-cvc" inputMode="numeric" value={cardCvc} onChange={(e) => setCardCvc(e.target.value)} className="bg-white/5 border-white/10" />
-                </div>
-              </div>
-            </div>
-            <label className="flex gap-3 items-start text-sm text-white/70">
-              <Checkbox checked={acceptTrial} onCheckedChange={(v) => setAcceptTrial(!!v)} className="mt-0.5" />
-              <span>
-                Confirmo los términos de la prueba: hoy pago $0 y, si no cancelo antes de 3 días,
-                se activará mi plan <strong className="text-white">{planInfo.name}</strong> por {formatMoney(planInfo.priceUsd)}/mes.
-              </span>
-            </label>
-            <Button onClick={handlePayment} disabled={busy} className="w-full">
-              {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CreditCard className="w-4 h-4 mr-2" />}
-              Activar prueba de 3 días
-            </Button>
-            <p className="text-[11px] text-white/40">
-              El cobro real se procesa con nuestro proveedor de pagos al finalizar la prueba. No almacenamos los datos completos de tu tarjeta.
-            </p>
+            {canTrial === undefined ? (
+              <Loader2 className="w-6 h-6 animate-spin text-white/60" aria-label="Cargando" />
+            ) : canTrial ? (
+              <>
+                <h2 className="text-xl font-bold">3 días gratis del plan {planInfo.name}</h2>
+                <p className="text-white/75">{TRIAL_DISCLAIMER}</p>
+                <p className="text-white/75">
+                  Durante la prueba usas el Asistente de Teoría. Las demás herramientas de IA se abren con el plan activo.
+                </p>
+                <Button onClick={handleTrial} disabled={startTrial.isPending} className="w-full">
+                  {startTrial.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  Empezar mis 3 días gratis
+                </Button>
+              </>
+            ) : (
+              <>
+                <h2 className="text-xl font-bold">Tu prueba gratis ya terminó</h2>
+                <p className="text-white/75">
+                  Para seguir con el plan {planInfo.name} ({formatMoney(planInfo.priceUsd)}/mes), pide la activación y te escribimos.
+                  Tu avance sigue guardado.
+                </p>
+                <RequestPlan kind="alumno" plan={`${planInfo.name} (${formatMoney(planInfo.priceUsd)}/mes)`} detail="Terminó su prueba de 3 días." />
+              </>
+            )}
           </div>
         )}
 

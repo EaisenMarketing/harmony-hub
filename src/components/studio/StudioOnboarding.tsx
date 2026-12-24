@@ -122,7 +122,7 @@ export const StudioOnboarding = ({ initialPlan }: { initialPlan?: TeacherPlanId 
             Crear mi estudio y empezar la prueba
           </Button>
           <p className="text-[11px] text-muted-foreground text-center">
-            El cobro de la suscripción se activará cuando habilitemos pagos; por ahora tu estudio queda en modo prueba.
+            No te cobramos nada al terminar la prueba: tú decides si activas el plan.
           </p>
         </Card>
       </div>

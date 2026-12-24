@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, Clock, Users } from 'lucide-react';
+import { RequestPlan } from '@/components/RequestPlan';
 import { TEACHER_PLAN_MAP } from '@/lib/teacher-plans';
 import { useStudioStatus, type TeacherAccount } from '@/hooks/useTeacherStudio';
 
@@ -14,6 +15,7 @@ export const StudioBillingBanner = ({ account }: { account: TeacherAccount }) =>
   if (!status) return null;
 
   const plan = TEACHER_PLAN_MAP[account.plan];
+  const request = <RequestPlan kind="maestro" plan={`${plan.label} ($${plan.price}/mes)`} detail={`Estudio: ${account.studio_name}.`} />;
   const seatsLeft = Math.max(0, status.seat_limit - status.seats_used);
 
   if (!status.is_active) {
@@ -28,9 +30,10 @@ export const StudioBillingBanner = ({ account }: { account: TeacherAccount }) =>
             ? 'Tu prueba gratuita terminó. Activa un plan para volver a agregar alumnos y programar clases.'
             : 'Tu suscripción de maestro no está activa. Renueva tu plan para reactivar el acceso de tus alumnos.'}
         </p>
-        <Button size="sm" asChild>
-          <Link to="/maestros/planes#planes">Ver planes para maestros</Link>
-        </Button>
+        <p className="text-xs text-muted-foreground">
+          Tus alumnos, cursos y tareas siguen guardados. ¿Prefieres otro plan? <Link to="/estudio/configuracion" className="underline text-foreground">Cámbialo aquí</Link>.
+        </p>
+        {request}
       </Card>
     );
   }
@@ -48,9 +51,7 @@ export const StudioBillingBanner = ({ account }: { account: TeacherAccount }) =>
         <p className="text-xs text-muted-foreground">
           Durante la prueba puedes invitar hasta {status.seat_limit} alumnos y usar todas las herramientas.
         </p>
-        <Button size="sm" variant="outline" asChild>
-          <Link to="/maestros/planes#planes">Activar plan ${plan.price}/mes</Link>
-        </Button>
+        {status.days_left !== null && status.days_left <= 7 && request}
       </Card>
     );
   }

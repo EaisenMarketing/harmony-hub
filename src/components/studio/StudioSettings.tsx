@@ -75,7 +75,7 @@ export const StudioSettings = ({ account }: { account: TeacherAccount }) => {
   const changePlan = async (plan: 'starter' | 'pro' | 'academy') => {
     try {
       await update.mutateAsync({ id: account.id, plan, seat_limit: TEACHER_PLAN_MAP[plan].seats });
-      toast({ title: `Plan ${TEACHER_PLAN_MAP[plan].label} seleccionado`, description: 'El cobro se activará cuando habilitemos pagos.' });
+      toast({ title: `Plan ${TEACHER_PLAN_MAP[plan].label} seleccionado`, description: `Ahora puedes tener hasta ${TEACHER_PLAN_MAP[plan].seats} alumnos.` });
     } catch (e) {
       toast({ title: 'No se pudo cambiar el plan', description: e instanceof Error ? e.message : '', variant: 'destructive' });
     }

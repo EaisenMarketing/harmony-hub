@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, Check, Loader2, Music, CalendarClock } from 'lucide-react';
+import { Check, Loader2, Music, CalendarClock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -14,8 +14,9 @@ import {
 } from '@/lib/membership';
 import {
   useEntitlement, useChangePlan, useCancelMembership, useInstrumentsCatalog,
-  useSetActiveInstrument, useBuyPrivateLesson, useMyPrivateLessons, useMyPaymentMethods,
+  useSetActiveInstrument, useBuyPrivateLesson, useMyPrivateLessons,
 } from '@/hooks/useMembership';
+import { useMyStudioMembership, useMyTeacherAccount } from '@/hooks/useTeacherStudio';
 import type { InstrumentSlug } from '@/lib/instrument-access';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -27,7 +28,8 @@ const STATUS_LABEL: Record<string, string> = {
 export const MembershipSection = () => {
   const { data: ent, isLoading } = useEntitlement();
   const { data: instruments } = useInstrumentsCatalog();
-  const { data: methods } = useMyPaymentMethods();
+  const { data: membership } = useMyStudioMembership();
+  const { data: studio } = useMyTeacherAccount();
   const { data: privateLessons } = useMyPrivateLessons();
   const changePlan = useChangePlan();
   const cancel = useCancelMembership();
@@ -43,6 +45,8 @@ export const MembershipSection = () => {
   }
 
   const plan = isMembershipPlan(ent.plan_key) ? MEMBERSHIP_PLAN_MAP[ent.plan_key] : null;
+  // El acceso viene de un estudio: aquí no hay plan propio que pagar, cambiar ni cancelar.
+  const viaStudio = ent.status === 'active' && !ent.is_admin ? studio?.studio_name ?? membership?.studio?.studio_name ?? null : null;
   const currentInstrumentName =
     (instruments ?? []).find((i) => i.slug === ent.instrument_slug)?.name ?? 'Sin instrumento';
 
@@ -58,12 +62,12 @@ export const MembershipSection = () => {
         <CardContent className="p-6 grid gap-6 md:grid-cols-2">
           <div>
             <p className="text-sm text-muted-foreground mb-1">Plan</p>
-            <h2 className="text-2xl font-bold text-foreground">{PLAN_LABEL(ent.plan_key)}</h2>
+            <h2 className="text-2xl font-bold text-foreground">{viaStudio ?? PLAN_LABEL(ent.plan_key)}</h2>
             <div className="flex items-center gap-2 mt-2">
               <Badge variant={ent.status === 'inactive' ? 'secondary' : 'default'}>
                 {STATUS_LABEL[ent.status]}
               </Badge>
-              {plan && <span className="text-sm text-muted-foreground">{formatMoney(plan.priceUsd)}/mes</span>}
+              {plan && !viaStudio && <span className="text-sm text-muted-foreground">{formatMoney(plan.priceUsd)}/mes</span>}
             </div>
             {ent.status === 'trialing' && isMembershipPlan(ent.plan_key) && (
               <p className="text-sm text-muted-foreground mt-3">
@@ -71,7 +75,12 @@ export const MembershipSection = () => {
                 <br />{trialEndCopy(ent.plan_key, ent.trial_ends_at)}
               </p>
             )}
-            {ent.status === 'active' && ent.current_period_end && (
+            {viaStudio && (
+              <p className="text-sm text-muted-foreground mt-3">
+                {studio ? 'Tu acceso viene con tu estudio.' : 'Tu maestro cubre tu acceso. No tienes que pagar nada a Acorde Live.'}
+              </p>
+            )}
+            {ent.status === 'active' && !viaStudio && ent.current_period_end && (
               <p className="text-sm text-muted-foreground mt-3">
                 Próximo cobro: {new Date(ent.current_period_end).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
@@ -96,7 +105,7 @@ export const MembershipSection = () => {
       </Card>
 
       {/* Planes */}
-      <div>
+      {!viaStudio && <div>
         <h2 className="text-xl font-semibold text-foreground mb-4">Planes disponibles</h2>
         <div className="grid gap-4 md:grid-cols-3">
           {MEMBERSHIP_PLANS.map((p) => {
@@ -137,7 +146,7 @@ export const MembershipSection = () => {
         <p className="text-xs text-muted-foreground mt-3">
           Cambiar de plan no cambia tu instrumento: conservas {currentInstrumentName} y todo tu progreso.
         </p>
-      </div>
+      </div>}
 
       {/* Cambio de instrumento */}
       <Card>
@@ -168,7 +177,7 @@ export const MembershipSection = () => {
       </Card>
 
       {/* Clases privadas */}
-      <Card>
+      {!viaStudio && <Card>
         <CardHeader>
           <CardTitle>Clases privadas (complemento)</CardTitle>
           <CardDescription>No están incluidas en los planes. Se compran aparte y aplican a tu instrumento activo.</CardDescription>
@@ -198,23 +207,14 @@ export const MembershipSection = () => {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
-      {/* Pago y cancelación */}
-      <Card>
+      {/* Cancelación */}
+      {!viaStudio && <Card>
         <CardHeader>
-          <CardTitle>Método de pago y cancelación</CardTitle>
+          <CardTitle>Cancelar</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <CreditCard className="w-5 h-5" />
-            {(methods ?? []).length
-              ? `Tarjeta registrada terminada en ${methods![0].last4 ?? '••••'}`
-              : 'Aún no registras un método de pago.'}
-            {!(methods ?? []).length && (
-              <Button size="sm" variant="outline" asChild><Link to="/empezar">Agregar</Link></Button>
-            )}
-          </div>
           <div className="flex flex-wrap gap-3">
             <Button variant="outline" asChild><Link to="/portal/progreso"><CalendarClock className="w-4 h-4 mr-2" />Ver mi progreso</Link></Button>
             <Button variant="destructive" onClick={() => setCancelOpen(true)} disabled={ent.status === 'inactive'}>
@@ -222,7 +222,7 @@ export const MembershipSection = () => {
             </Button>
           </div>
         </CardContent>
-      </Card>
+      </Card>}
 
       {/* Confirmar cambio de plan */}
       <Dialog open={!!planTarget} onOpenChange={(o) => !o && setPlanTarget(null)}>

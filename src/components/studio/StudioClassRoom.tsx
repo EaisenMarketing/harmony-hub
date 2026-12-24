@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Video, ExternalLink, Copy, KeyRound, Clock } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { externalUrl } from '@/lib/external-url';
 import type { StudioLiveClass } from '@/hooks/useTeacherStudio';
 
 interface Props {
@@ -22,6 +23,8 @@ interface Props {
 export const StudioClassRoom = ({ liveClass, onClose, studioName }: Props) => {
   if (!liveClass) return null;
 
+  const joinUrl = externalUrl(liveClass.join_url);
+  const recordingUrl = externalUrl(liveClass.recording_url);
   const date = new Date(liveClass.scheduled_at);
   const startsIn = Math.round((date.getTime() - Date.now()) / 60000);
   const live =
@@ -69,16 +72,16 @@ export const StudioClassRoom = ({ liveClass, onClose, studioName }: Props) => {
           )}
 
           <div className="rounded-xl border border-white/10 bg-primary/5 p-4 space-y-3">
-            {liveClass.join_url ? (
+            {joinUrl ? (
               <>
                 <Button className="w-full" size="lg" asChild>
-                  <a href={liveClass.join_url} target="_blank" rel="noreferrer">
+                  <a href={joinUrl} target="_blank" rel="noreferrer">
                     <Video className="w-4 h-4 mr-2" />
                     Entrar a la clase por Zoom
                   </a>
                 </Button>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" onClick={() => copy(liveClass.join_url!)}>
+                  <Button size="sm" variant="outline" onClick={() => copy(joinUrl)}>
                     <Copy className="w-4 h-4 mr-2" />
                     Copiar enlace
                   </Button>
@@ -106,9 +109,9 @@ export const StudioClassRoom = ({ liveClass, onClose, studioName }: Props) => {
             )}
           </div>
 
-          {liveClass.recording_url && (
+          {recordingUrl && (
             <Button variant="outline" className="w-full" asChild>
-              <a href={liveClass.recording_url} target="_blank" rel="noreferrer">
+              <a href={recordingUrl} target="_blank" rel="noreferrer">
                 <ExternalLink className="w-4 h-4 mr-2" />
                 Ver grabación de la clase
               </a>

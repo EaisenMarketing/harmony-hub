@@ -1,3 +1,4 @@
+import { fnErrorMessage } from '@/lib/fn-error';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -138,9 +139,7 @@ export const useGenerateScore = () => {
     }) => {
       const { data, error } = await supabase.functions.invoke('generate-score', { body: input });
       if (error) {
-        // El motivo (por ejemplo, el plan) viene en el cuerpo de la respuesta.
-        const reason = await (error.context as Response | undefined)?.json?.().catch(() => null);
-        throw new Error(reason?.error ?? 'Intenta de nuevo.');
+        throw new Error(await fnErrorMessage(error));
       }
       if ((data as { error?: string })?.error) throw new Error((data as { error?: string }).error);
       return data as { doc: ScoreDoc; notes?: string };

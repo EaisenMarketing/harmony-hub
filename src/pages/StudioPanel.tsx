@@ -59,12 +59,9 @@ const StudioPanel = () => {
           <Lock className="w-8 h-8 text-primary mx-auto" />
           <h2 className="text-lg font-bold text-foreground">Sección bloqueada</h2>
           <p className="text-sm text-muted-foreground">
-            Activa o renueva tu plan de maestro para volver a usar cursos, clases, tareas y herramientas.
+            Cuando tu plan esté activo vuelves a usar cursos, clases, tareas y herramientas. Arriba puedes pedir la activación.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 justify-center">
-            <Button asChild>
-              <Link to="/maestros/planes#planes">Ver planes</Link>
-            </Button>
             <Button variant="outline" asChild>
               <Link to="/estudio/configuracion">Elegir plan en configuración</Link>
             </Button>

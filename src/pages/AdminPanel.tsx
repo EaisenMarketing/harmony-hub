@@ -1,3 +1,4 @@
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useEffect } from 'react';
 import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom';
 import logo from '@/assets/logo.webp';
@@ -208,15 +209,18 @@ const AdminPanel = () => {
             <img loading="lazy" decoding="async" src={logo} alt="Acorde Live" className="w-8 h-8 rounded-lg object-cover shrink-0" />
             <span className="font-bold text-foreground truncate">Admin</span>
           </Link>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground gap-2 shrink-0"
-            onClick={signOut}
-          >
-            <LogOut className="w-4 h-4" />
-            Salir
-          </Button>
+          <div className="flex items-center shrink-0">
+            <NotificationBell />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground gap-2 shrink-0"
+              onClick={signOut}
+            >
+              <LogOut className="w-4 h-4" />
+              Salir
+            </Button>
+          </div>
         </header>
 
         <div className="w-full max-w-6xl mx-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8 pb-24 md:pb-8">
@@ -232,6 +236,7 @@ const AdminPanel = () => {
                 {pageInfo.subtitle}
               </p>
             </div>
+            <NotificationBell className="ml-auto hidden md:inline-flex shrink-0" />
           </header>
 
           {renderContent()}

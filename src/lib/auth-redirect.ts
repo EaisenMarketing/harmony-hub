@@ -106,7 +106,16 @@ export const resolveDestination = async (userId: string): Promise<string> => {
   );
   const ent = Array.isArray(entData) ? entData[0] : entData;
   const status = ent?.status as string | undefined;
-  if (entError || !status || status === 'inactive') return '/empezar';
+  if (entError || !status || status === 'inactive') {
+    // Su maestro ya lo invitó, aunque no haya abierto el enlace.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: invite } = await (supabase as any).rpc('my_pending_invite');
+    if (invite) return `/invitacion/${invite}`;
+    // Entró desde otro dispositivo: la cuenta recuerda para qué se registró (por ejemplo, abrir su estudio).
+    const { data: { session } } = await supabase.auth.getSession();
+    const intent = session?.user.user_metadata?.signup_next;
+    return typeof intent === 'string' && NEXT_OK.test(intent) ? intent : '/empezar';
+  }
 
   // Try to apply any pending instrument selection from the auth flow
   const instrument = await applyPendingInstrument(userId);

@@ -21,9 +21,10 @@ import { StudentHomework } from '@/components/studio/StudentHomework';
 import { StudioClassRoom } from '@/components/studio/StudioClassRoom';
 import { Seo } from '@/lib/seo';
 import { clearNext } from '@/lib/auth-redirect';
+import { externalUrl } from '@/lib/external-url';
 
 const MyStudioPage = () => {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const { data: membership, isLoading } = useMyStudioMembership();
   const accountId = membership?.studio?.id;
   const { data: classes = [] } = useMyStudioLiveClasses(accountId);
@@ -60,6 +61,22 @@ const MyStudioPage = () => {
     );
   }
 
+  if (!membership.studio.is_active) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <Card className="p-6 max-w-md text-center bg-card/70 border-white/10 space-y-3">
+          <Music className="w-8 h-8 text-primary mx-auto" />
+          <h1 className="text-lg font-bold text-foreground">{membership.studio.studio_name} está en pausa</h1>
+          <p className="text-sm text-muted-foreground">
+            Tus tareas, cursos y avance siguen guardados. Vuelven en cuanto tu maestro reactive su plan; escríbele para saber cuándo.
+          </p>
+          <Button variant="outline" onClick={() => signOut()}>Cerrar sesión</Button>
+        </Card>
+      </div>
+    );
+  }
+
+  const LEVELS: Record<string, string> = { beginner: 'Principiante', intermediate: 'Intermedio', advanced: 'Avanzado' };
   const now = Date.now();
   const upcoming = classes.filter(
     (c) => new Date(c.scheduled_at).getTime() >= now - 60 * 60 * 1000,
@@ -182,9 +199,9 @@ const MyStudioPage = () => {
                 <Card key={a.id} className="p-4 bg-card/70 border-white/10">
                   <h3 className="font-semibold text-foreground">{a.title}</h3>
                   <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{a.body}</p>
-                  {a.link && (
+                  {externalUrl(a.link) && (
                     <Button size="sm" variant="outline" className="mt-2" asChild>
-                      <a href={a.link} target="_blank" rel="noreferrer">
+                      <a href={externalUrl(a.link)!} target="_blank" rel="noreferrer">
                         Abrir enlace
                       </a>
                     </Button>
@@ -210,14 +227,15 @@ const MyStudioPage = () => {
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {courses.map((c) => (
-                <Card key={c.id} className="p-4 bg-card/70 border-white/10">
+                <Card key={c.id} className="p-4 bg-card/70 border-white/10 flex flex-col">
                   <h3 className="font-semibold text-foreground">{c.title}</h3>
                   <p className="text-xs text-muted-foreground">
-                    {c.teacher_lessons?.length ?? 0} lecciones · {c.level}
+                    {c.teacher_lessons?.length ?? 0} {c.teacher_lessons?.length === 1 ? 'lección' : 'lecciones'} · {LEVELS[c.level] ?? c.level}
                   </p>
                   {c.description && (
                     <p className="text-xs text-muted-foreground/80 mt-1 line-clamp-2">{c.description}</p>
                   )}
+                  <Button size="sm" className="mt-3 self-start" asChild><Link to={`/mi-estudio/curso/${c.id}`}>Abrir curso</Link></Button>
                 </Card>
               ))}
             </div>

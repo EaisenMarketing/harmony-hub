@@ -1,3 +1,4 @@
+import { fnErrorMessage } from '@/lib/fn-error';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -386,14 +387,20 @@ export const useMyStudioMembership = () => {
       if (!user?.id) return null;
       const { data, error } = await supabase
         .from('teacher_students')
-        .select('*, studio:teacher_accounts(id,studio_name,primary_instrument,status)')
+        .select('*, studio:teacher_accounts(id,studio_name,primary_instrument,status,trial_ends_at,subscription_expires_at)')
         .eq('student_user_id', user.id)
         .eq('status', 'active')
-        .maybeSingle();
+        // Con dos maestros, manda el último al que se unió (igual que en el servidor).
+        .order('joined_at', { ascending: false, nullsFirst: false })
+        .limit(1);
       if (error) throw error;
-      return data as (StudioStudent & {
-        studio: { id: string; studio_name: string; primary_instrument: string | null; status: string } | null;
-      }) | null;
+      const row = data[0];
+      if (!row) return null;
+      const st = row.studio;
+      const until = st?.status === 'trial' ? st.trial_ends_at : st?.status === 'active' ? st.subscription_expires_at ?? '9999-12-31' : null;
+      return { ...row, studio: st && { ...st, is_active: !!until && new Date(until) > new Date() } } as StudioStudent & {
+        studio: { id: string; studio_name: string; primary_instrument: string | null; status: string; is_active: boolean } | null;
+      };
     },
     enabled: !!user?.id,
   });
@@ -1016,13 +1023,17 @@ export const useStudioPublicProfile = (slug?: string) =>
     enabled: !!slug,
   });
 
+const inviteError = (code: string) =>
+  /suppress|unsubscrib/i.test(code) ? 'Ese correo no recibe mensajes nuestros. Mándale tu enlace por WhatsApp.'
+    : 'Espera un momento e intenta de nuevo, o mándale tu enlace por WhatsApp.';
+
 export const useSendStudioInvite = () =>
   useMutation({
     mutationFn: async (studentId: string) => {
       const { data, error } = await supabase.functions.invoke('send-studio-invite', {
         body: { studentId },
       });
-      if (error) throw error;
+      if (error) throw new Error(inviteError(await fnErrorMessage(error)));
       if ((data as { error?: string })?.error) throw new Error((data as { error: string }).error);
       return data as { ok: boolean; joinUrl: string };
     },

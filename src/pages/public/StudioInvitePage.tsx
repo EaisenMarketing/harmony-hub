@@ -12,6 +12,8 @@ const MESSAGES: Record<string, string> = {
   invalid_code: 'El enlace de invitación no es válido.',
   studio_inactive: 'Este estudio no está activo por el momento.',
   seats_full: 'El estudio ya no tiene cupos disponibles. Pídele a tu maestro que amplíe su plan.',
+  own_studio: 'Este es tu propio enlace. Mándaselo a tus alumnos para que entren.',
+  removed: 'Tu maestro te dio de baja de este estudio. Escríbele para volver a entrar.',
   not_authenticated: 'Inicia sesión para unirte.',
 };
 
@@ -23,9 +25,11 @@ const StudioInvitePage = () => {
   const claim = useClaimStudioInvite();
   const navigate = useNavigate();
   const [done, setDone] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const join = async () => {
     if (!code) return;
+    setProblem(null);
     try {
       const res = await claim.mutateAsync(code);
       if (res?.joined) {
@@ -33,14 +37,10 @@ const StudioInvitePage = () => {
         toast({ title: '¡Listo!', description: `Ya eres alumno de ${res.studio_name}.` });
         setTimeout(() => navigate('/mi-estudio'), 1200);
       } else {
-        toast({
-          title: 'No pudimos unirte',
-          description: MESSAGES[res?.message ?? ''] ?? 'Intenta de nuevo.',
-          variant: 'destructive',
-        });
+        setProblem(MESSAGES[res?.message ?? ''] ?? 'No pudimos unirte. Intenta de nuevo.');
       }
     } catch (e) {
-      toast({ title: 'Error', description: e instanceof Error ? e.message : '', variant: 'destructive' });
+      setProblem('No pudimos unirte. Revisa tu conexión e intenta de nuevo.');
     }
   };
 
@@ -79,6 +79,8 @@ const StudioInvitePage = () => {
             </p>
             {studio.bio && <p className="text-xs text-muted-foreground/80 italic">{studio.bio}</p>}
 
+            {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
+
             {!user ? (
               <Button asChild className="w-full">
                 <Link to={`/auth?mode=signup&next=${encodeURIComponent(window.location.pathname)}`}>
@@ -90,7 +92,7 @@ const StudioInvitePage = () => {
             ) : (
               <Button className="w-full" onClick={join} disabled={claim.isPending}>
                 {claim.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Unirme al estudio
+                {problem ? 'Intentar de nuevo' : 'Unirme al estudio'}
               </Button>
             )}
           </>

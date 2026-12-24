@@ -83,7 +83,7 @@ export const AIToolGate = ({
     : ent?.status === 'inactive'
       ? 'Necesitas una membresía activa (o tu prueba gratis de 3 días) para usar las herramientas de Acorde AI.'
       : ent?.status === 'trialing'
-        ? 'Durante la prueba gratuita solo está incluido el Asistente de Teoría Musical. Tu plan se activará al terminar la prueba.'
+        ? 'Durante la prueba gratuita solo está incluido el Asistente de Teoría Musical.'
         : `Tu plan ${PLAN_LABEL(ent?.plan_key)} no incluye esta herramienta.${
             upgradePlan ? ` Está incluida desde el plan ${upgradePlan.name} (${formatMoney(upgradePlan.priceUsd)}/mes).` : ''
           }`;

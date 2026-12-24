@@ -62,6 +62,20 @@ serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceKey);
 
+    // Lección del estudio de un maestro: las reglas de la tabla ya limitan quién la ve
+    // (el dueño, o sus alumnos si el curso está publicado).
+    const { data: studioLesson } = await userClient
+      .from('teacher_lessons').select('video_url, teacher_account_id').eq('id', lessonId).maybeSingle();
+    if (studioLesson) {
+      const path = extractPath(studioLesson.video_url ?? '');
+      // Solo videos de la carpeta de ese estudio, aunque el maestro pegue otra dirección.
+      const own = !!path && !path.includes('..') && path.startsWith(`estudios/${studioLesson.teacher_account_id}/`);
+      const { data: signed } = own ? await admin.storage.from(BUCKET).createSignedUrl(path, EXPIRES_IN) : { data: null };
+      return new Response(JSON.stringify(signed ? { url: signed.signedUrl } : { error: 'Video not found' }), {
+        status: signed ? 200 : 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Look up lesson + course
     const { data: lesson, error: lessonErr } = await admin
       .from('lessons')

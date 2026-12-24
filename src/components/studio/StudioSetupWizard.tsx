@@ -16,6 +16,8 @@ import {
   useStudioStudents,
   useSaveStudioCourse,
   useSaveStudioStudent,
+  useSendStudioInvite,
+  studioErrorMessage,
   useUpdateTeacherAccount,
   type TeacherAccount,
 } from '@/hooks/useTeacherStudio';
@@ -34,6 +36,7 @@ export const StudioSetupWizard = ({ account }: { account: TeacherAccount }) => {
   const updateAccount = useUpdateTeacherAccount();
   const saveCourse = useSaveStudioCourse();
   const saveStudent = useSaveStudioStudent();
+  const sendInvite = useSendStudioInvite();
 
   const [dismissed, setDismissed] = useState(
     () => typeof window !== 'undefined' && localStorage.getItem(dismissKey(account.id)) === '1',
@@ -127,20 +130,20 @@ export const StudioSetupWizard = ({ account }: { account: TeacherAccount }) => {
       return;
     }
     try {
-      await saveStudent.mutateAsync({
+      const created = await saveStudent.mutateAsync({
         teacher_account_id: account.id,
         full_name: student.full_name.trim(),
         email: student.email.trim().toLowerCase(),
         instrument: account.primary_instrument ?? profile.primary_instrument,
         status: 'invited',
       });
-      toast({
-        title: '¡Alumno invitado!',
-        description: 'Comparte tu enlace de invitación para que active su acceso.',
-      });
+      const problem = await sendInvite.mutateAsync(created.id).then(() => null, (e: Error) => e.message);
+      toast(problem
+        ? { title: 'Alumno guardado, pero el correo no salió', description: problem, variant: 'destructive' }
+        : { title: '¡Alumno invitado!', description: `Le enviamos la invitación a ${created.email}.` });
       setStep(null);
     } catch (e) {
-      toast({ title: 'No se pudo invitar', description: e instanceof Error ? e.message : '', variant: 'destructive' });
+      toast({ title: 'No se pudo invitar', description: studioErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -336,8 +339,8 @@ export const StudioSetupWizard = ({ account }: { account: TeacherAccount }) => {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={inviteStudent} disabled={saveStudent.isPending}>
-              {saveStudent.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+            <Button onClick={inviteStudent} disabled={saveStudent.isPending || sendInvite.isPending}>
+              {(saveStudent.isPending || sendInvite.isPending) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Invitar alumno
             </Button>
             <Button variant="outline" onClick={copyInvite}>

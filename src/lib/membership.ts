@@ -139,11 +139,11 @@ export const formatMoney = (usd: number) =>
 
 export const trialEndCopy = (planKey: PlanKeyNew, endsAt?: string | Date | null) => {
   const plan = MEMBERSHIP_PLAN_MAP[planKey];
-  if (!endsAt) return `Tu plan ${plan.name} comenzará después de la prueba por ${formatMoney(plan.priceUsd)}/mes.`;
-  const d = typeof endsAt === 'string' ? new Date(endsAt) : endsAt;
-  const date = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' }).format(d);
-  return `Tu plan ${plan.name} comenzará el ${date} por ${formatMoney(plan.priceUsd)}/mes.`;
+  const after = `Después tú decides si sigues con el plan ${plan.name} por ${formatMoney(plan.priceUsd)}/mes.`;
+  if (!endsAt) return after;
+  const date = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' }).format(new Date(endsAt));
+  return `Tu prueba termina el ${date}. ${after}`;
 };
 
 export const TRIAL_DISCLAIMER =
-  '$0 hoy. Tu membresía comenzará automáticamente después de 3 días. Puedes cancelar antes de que termine la prueba y no se realizará ningún cobro.';
+  '3 días gratis, sin tarjeta. No se cobra nada de forma automática: al terminar, tú decides si sigues.';

@@ -3,7 +3,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { authCallbackUrl } from '@/lib/auth-redirect';
+import { readNext, authCallbackUrl } from '@/lib/auth-redirect';
 
 interface AuthContextType {
   user: User | null;
@@ -152,14 +152,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signUp = async (email: string, password: string, fullName?: string) => {
     const redirectUrl = authCallbackUrl();
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: redirectUrl,
-        data: { full_name: fullName || email.split('@')[0] },
+        data: { full_name: fullName || email.split('@')[0], signup_next: readNext() },
       },
     });
+    // Con un correo ya registrado Supabase no da error ni manda correo: solo llega sin identidades.
+    if (!error && data.user?.identities?.length === 0) return { error: new Error('User already registered') };
     return { error: error as Error | null };
   };
 
