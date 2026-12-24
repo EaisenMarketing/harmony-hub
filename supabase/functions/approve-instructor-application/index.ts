@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { adminClient, sendEmail } from "../_shared/resend.ts";
+import { emailLayout } from "../_shared/email-layout.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -8,6 +10,27 @@ const corsHeaders = {
 
 // Los mismos ids de src/lib/instruments.ts.
 const INSTRUMENTS = ['guitar', 'electric_guitar', 'bass', 'drums', 'piano', 'trumpet'];
+
+const appUrl = () => (Deno.env.get('APP_URL') ?? 'https://www.acordelive.com').replace(/\/+$/, '');
+
+/** Correo de bienvenida. Si `tokenHash` viene, el botón lo lleva a crear su contraseña. */
+const welcomeEmail = (fullName: string, tokenHash: string | null) => emailLayout({
+  heading: 'Ya eres maestro de Acorde Live',
+  intro: `Hola ${fullName.trim().split(/\s+/)[0]},`,
+  paragraphs: tokenHash
+    ? [
+      'Aprobamos tu solicitud. Crea tu contraseña para entrar a tu panel, donde publicas tus cursos, programas tus clases y respondes a tus alumnos.',
+      'Por seguridad, el botón vence en poco tiempo. Si ya venció, ábrelo de todos modos: ahí mismo puedes pedir un enlace nuevo.',
+    ]
+    : [
+      'Aprobamos tu solicitud. Entra con la cuenta que ya tienes en Acorde Live, usando este mismo correo.',
+      'En tu panel publicas tus cursos, programas tus clases y respondes a tus alumnos.',
+    ],
+  ctaLabel: tokenHash ? 'Crear mi contraseña' : 'Entrar a mi panel',
+  ctaUrl: tokenHash
+    ? `${appUrl()}/reset-password?type=recovery&token_hash=${encodeURIComponent(tokenHash)}`
+    : `${appUrl()}/instructor`,
+});
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
@@ -66,11 +89,11 @@ serve(async (req) => {
       });
     }
 
-    // Generate temp password
-    const tempPassword = `Acorde${Math.random().toString(36).slice(2, 10)}!`;
+    // Solo se le muestra al administrador si el correo de bienvenida no sale.
+    const tempPassword = `Acorde-${crypto.randomUUID().slice(0, 13)}!`;
 
     // Check if a user with this email already exists
-    const { data: existingUsers } = await admin.auth.admin.listUsers();
+    const { data: existingUsers } = await admin.auth.admin.listUsers({ perPage: 1000 });
     let userId: string;
     const existing = existingUsers?.users?.find((u) => u.email?.toLowerCase() === app.email.toLowerCase());
 
@@ -112,11 +135,34 @@ serve(async (req) => {
       .eq('id', applicationId);
     if (statusErr) throw new Error(`No se pudo marcar la solicitud: ${statusErr.message}`);
 
+    // El maestro ya quedó aprobado: si el correo falla, se avisa pero no se deshace nada.
+    let emailed = false;
+    try {
+      let tokenHash: string | null = null;
+      if (!existing?.last_sign_in_at) {
+        const { data: link, error: linkErr } = await admin.auth.admin.generateLink({ type: 'recovery', email: app.email });
+        if (linkErr) throw linkErr;
+        tokenHash = link.properties.hashed_token;
+      }
+      const sent = await sendEmail(adminClient(), {
+        to: app.email,
+        subject: 'Tu solicitud de maestro fue aprobada',
+        html: welcomeEmail(app.full_name, tokenHash),
+        template: 'teacher_approved',
+        userId,
+        idempotencyKey: `teacher-approved-${app.id}`,
+      });
+      emailed = sent.ok;
+    } catch (e) {
+      console.error('teacher_approved email error', (e as Error).message);
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
         userId,
-        tempPassword: existing ? null : tempPassword,
+        emailed,
+        tempPassword: existing || emailed ? null : tempPassword,
         alreadyExisted: !!existing,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

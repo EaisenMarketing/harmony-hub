@@ -59,16 +59,21 @@ export const InstructorApplicationsManagement = () => {
       });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || 'Error');
-      return data as { tempPassword: string | null; alreadyExisted: boolean };
+      return data as { emailed: boolean; tempPassword: string | null; alreadyExisted: boolean };
     },
-    onSuccess: (data) => {
+    onSuccess: (data, applicationId) => {
       queryClient.invalidateQueries({ queryKey: ['instructor-applications'] });
       setTempPassword(data.tempPassword);
+      // Queda abierta solo si hay una contraseña que copiar.
+      if (data.tempPassword) setSelected(applications.find((a) => a.id === applicationId) ?? null);
+      else setSelected(null);
       toast({
         title: 'Maestro aprobado',
-        description: data.alreadyExisted
-          ? 'El usuario ya existía, se le asignó el rol de instructor.'
-          : 'Cuenta creada. Comparte la contraseña temporal con el maestro.',
+        description: data.emailed
+          ? 'Le mandamos un correo con el botón para entrar a su panel.'
+          : data.tempPassword
+          ? 'El correo no salió. Copia la contraseña temporal y mándasela tú.'
+          : 'El correo no salió. Avísale que ya puede entrar con su cuenta en acordelive.com/instructor.',
       });
     },
     onError: (err: Error) => {
