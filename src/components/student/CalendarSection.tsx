@@ -10,6 +10,7 @@
  import { useAuth } from '@/contexts/AuthContext';
  import { useToast } from '@/hooks/use-toast';
  import { useMutation, useQueryClient } from '@tanstack/react-query';
+ import { sendSystemEmail } from '@/lib/system-email';
  import { LiveClassCard } from './LiveClassCard';
  import { LiveClassListItem } from './LiveClassListItem';
  
@@ -40,7 +41,8 @@
          .insert({ user_id: user.id, live_class_id: classId });
        if (error) throw error;
      },
-     onSuccess: () => {
+     onSuccess: (_data, classId) => {
+       sendSystemEmail('class_registered', { classId });
        queryClient.invalidateQueries({ queryKey: ['user-registrations'] });
        queryClient.invalidateQueries({ queryKey: ['upcoming-classes'] });
        toast({ title: '¡Inscripción exitosa!', description: 'Te has registrado en la clase.' });

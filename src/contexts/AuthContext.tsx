@@ -3,6 +3,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { sendSystemEmail } from '@/lib/system-email';
 import { readNext, authCallbackUrl } from '@/lib/auth-redirect';
 
 interface AuthContextType {
@@ -29,6 +30,21 @@ const PROTECTED_PREFIXES = ['/portal', '/admin', '/instructor', '/adflow'];
 
 const isProtectedPath = (pathname: string) =>
   PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+const WELCOME_WINDOW = 24 * 3600 * 1000;
+
+/** Bienvenida al entrar por primera vez tras confirmar el correo. */
+const welcomeOnce = (user: User) => {
+  const confirmed = user.email_confirmed_at ? Date.parse(user.email_confirmed_at) : 0;
+  if (Date.now() - confirmed > WELCOME_WINDOW) return;
+  const key = `acorde:welcome:${user.id}`;
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+  } catch { /* el servidor tampoco lo repite */ }
+  // Fuera del aviso de sesión: Supabase se bloquea si se le llama desde ahí.
+  window.setTimeout(() => sendSystemEmail('welcome'), 0);
+};
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -86,6 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           hadSessionRef.current = true;
           manualSignOutRef.current = false;
           scheduleExpiryWarning(newSession);
+          if (newSession) welcomeOnce(newSession.user);
           break;
         case 'TOKEN_REFRESHED':
           hadSessionRef.current = true;

@@ -10,6 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
+import { sendSystemEmail } from '@/lib/system-email';
 import { formatLocalTime, formatSchoolTime } from '@/lib/schedule';
 
 interface ClassCalendarProps {
@@ -50,6 +51,7 @@ export const ClassCalendar = ({ classes, isLoading }: ClassCalendarProps) => {
         });
 
       if (error) throw error;
+      sendSystemEmail('class_registered', { classId });
 
       toast({
         title: '¡Registrado!',

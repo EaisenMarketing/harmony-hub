@@ -168,10 +168,11 @@ export async function sendEmail(
   if (input.idempotencyKey) {
     const { data: existing } = await db
       .from("email_log")
-      .select("id")
+      .select("id, status")
       .eq("idempotency_key", input.idempotencyKey)
       .maybeSingle();
-    if (existing) return { ok: true, status: "duplicate" };
+    // Un envío fallido sí se puede reintentar.
+    if (existing && existing.status !== "failed") return { ok: true, status: "duplicate" };
   }
 
   if (input.marketing) {
@@ -186,6 +187,11 @@ export async function sendEmail(
     }
   }
 
+  const saveLog = (row: Record<string, unknown>) =>
+    input.idempotencyKey
+      ? db.from("email_log").upsert({ ...logRow, ...row }, { onConflict: "idempotency_key" })
+      : db.from("email_log").insert({ ...logRow, ...row });
+
   const response = await fetch(LOVABLE_API_KEY ? `${GATEWAY_URL}/emails` : "https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -193,6 +199,8 @@ export async function sendEmail(
       // Sin Lovable se habla directo con Resend.
       Authorization: `Bearer ${LOVABLE_API_KEY || RESEND_API_KEY}`,
       ...(LOVABLE_API_KEY ? { "X-Connection-Api-Key": RESEND_API_KEY } : {}),
+      // Dos pestañas a la vez no producen dos correos.
+      ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
     },
     body: JSON.stringify({
       from: input.from ?? defaultFrom(),
@@ -205,11 +213,12 @@ export async function sendEmail(
     }),
   });
 
+  if (response.status === 409 && input.idempotencyKey) return { ok: true, status: "duplicate" };
+
   if (!response.ok) {
     const errorBody = await response.text();
     console.error(`Resend request failed [${response.status}]: ${errorBody}`);
-    await db.from("email_log").insert({
-      ...logRow,
+    await saveLog({
       status: "failed",
       error_message: `[${response.status}] ${errorBody}`.slice(0, 1000),
     });
@@ -217,11 +226,7 @@ export async function sendEmail(
   }
 
   const payload = await response.json().catch(() => ({}));
-  await db.from("email_log").insert({
-    ...logRow,
-    status: "sent",
-    provider_id: payload?.id ?? null,
-  });
+  await saveLog({ status: "sent", provider_id: payload?.id ?? null, error_message: null });
 
   return { ok: true, status: "sent" };
 }

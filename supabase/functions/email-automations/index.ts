@@ -1,18 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { adminClient, corsHeaders, json, sendEmail, resolveStudioIdentity, userClient } from "../_shared/resend.ts";
-import { emailLayout } from "../_shared/email-layout.ts";
+import { emailLayout, esc, fmt } from "../_shared/email-layout.ts";
 
 const appUrl = () => Deno.env.get("APP_URL") ?? "https://www.acordelive.com";
 
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("es-MX", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "America/New_York",
-  }) + " (hora del Este de EE.UU.)";
+/** Misma regla que public.studio_is_active. */
+const studioActive = (a: { status: string; trial_ends_at: string | null; subscription_expires_at: string | null }) =>
+  (a.status === "active" && (!a.subscription_expires_at || Date.parse(a.subscription_expires_at) > Date.now())) ||
+  (a.status === "trial" && !!a.trial_ends_at && Date.parse(a.trial_ends_at) > Date.now());
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -58,6 +53,9 @@ serve(async (req) => {
     };
 
     /* ---------------- 1. Prueba que termina en menos de 24 h ---------------- */
+    const { data: plans } = await db.from("plans").select("key, name");
+    const planName = (key: string) => plans?.find((p) => p.key === key)?.name ?? key;
+
     const { data: trials } = await db
       .from("trials")
       .select("id, user_id, plan_key, instrument_slug, ends_at")
@@ -77,11 +75,11 @@ serve(async (req) => {
         html: emailLayout({
           heading: "Tu prueba termina mañana",
           paragraphs: [
-            `Tu prueba del plan ${t.plan_key} termina el ${fmt(t.ends_at)}.`,
-            "Si continúas, conservas tu instrumento, tu grupo y todo tu progreso. Si prefieres cancelar, puedes hacerlo desde tu membresía sin ningún cargo.",
+            `Tu prueba del plan ${planName(t.plan_key)} termina el ${fmt(t.ends_at)}.`,
+            "Si quieres seguir, elige tu plan antes de esa fecha y conservas tu instrumento, tu grupo y todo tu progreso. Si no, no tienes que hacer nada: no se te cobrará.",
           ],
           ctaLabel: "Ver mi membresía",
-          ctaUrl: `${appUrl()}/portal/membresia`,
+          ctaUrl: `${appUrl()}/portal/pagos`,
         }),
       });
       if (r.ok) summary.trial_ending++;
@@ -130,9 +128,11 @@ serve(async (req) => {
     for (const c of studioClasses ?? []) {
       const { data: account } = await db
         .from("teacher_accounts")
-        .select("studio_name, contact_email")
+        .select("studio_name, contact_email, status, trial_ends_at, subscription_expires_at, notify_class_reminder")
         .eq("id", c.teacher_account_id)
         .maybeSingle();
+      // El maestro puede apagar el recordatorio, y un estudio en pausa no escribe a nadie.
+      if (!account?.notify_class_reminder || !studioActive(account)) continue;
       const { data: students } = await db
         .from("teacher_students")
         .select("id, email, full_name")
@@ -189,9 +189,10 @@ serve(async (req) => {
     for (const [accountId, leads] of byAccount) {
       const { data: account } = await db
         .from("teacher_accounts")
-        .select("studio_name, contact_email, owner_user_id")
+        .select("studio_name, contact_email, owner_user_id, status, trial_ends_at, subscription_expires_at")
         .eq("id", accountId)
         .maybeSingle();
+      if (!account || !studioActive(account)) continue;
       const to = account?.contact_email ?? (account ? await emailOf(account.owner_user_id) : null);
       if (!to || !leads) continue;
 
@@ -199,7 +200,7 @@ serve(async (req) => {
         .slice(0, 20)
         .map(
           (l) =>
-            `<tr><td style="padding:6px 10px;border-bottom:1px solid #e4e4e7;font-size:14px">${l.full_name}</td><td style="padding:6px 10px;border-bottom:1px solid #e4e4e7;font-size:14px;color:#71717a">${l.email ?? "-"}</td><td style="padding:6px 10px;border-bottom:1px solid #e4e4e7;font-size:14px">${l.stage === "new" ? "Nuevo" : "Contactado"}</td></tr>`,
+            `<tr><td style="padding:6px 10px;border-bottom:1px solid #e4e4e7;font-size:14px">${esc(l.full_name ?? "-")}</td><td style="padding:6px 10px;border-bottom:1px solid #e4e4e7;font-size:14px;color:#71717a">${esc(l.email ?? "-")}</td><td style="padding:6px 10px;border-bottom:1px solid #e4e4e7;font-size:14px">${l.stage === "new" ? "Nuevo" : "Contactado"}</td></tr>`,
         )
         .join("");
 

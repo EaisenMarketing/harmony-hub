@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { browserTimezone, type PlanKeyNew } from '@/lib/membership';
 import type { InstrumentSlug } from '@/lib/instrument-access';
+import { sendSystemEmail } from '@/lib/system-email';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const db = supabase as any;
@@ -174,6 +175,7 @@ export const useStartTrial = () => {
       return row as { ok: boolean; message: string; trial_ends_at: string };
     },
     onSuccess: () => {
+      sendSystemEmail('trial_started');
       qc.invalidateQueries({ queryKey: ['entitlement'] });
       qc.invalidateQueries({ queryKey: ['my-trial'] });
     },

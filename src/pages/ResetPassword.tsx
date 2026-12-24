@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Lock, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { resolveDestination } from '@/lib/auth-redirect';
 import logo from '@/assets/logo.webp';
 
 const ResetPassword = () => {
@@ -39,14 +40,14 @@ const ResetPassword = () => {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password });
+    const { data, error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
       return;
     }
     toast({ title: '¡Listo!', description: 'Contraseña actualizada correctamente' });
-    navigate('/portal', { replace: true });
+    navigate(await resolveDestination(data.user.id), { replace: true });
   };
 
   return (

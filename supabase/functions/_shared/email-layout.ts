@@ -1,4 +1,4 @@
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export interface LayoutOptions {
@@ -61,3 +61,14 @@ export function textToHtml(text: string): string {
     )
     .join("");
 }
+
+/** Fecha y hora para los correos, con la zona escrita. */
+export const fmt = (iso: string) =>
+  new Date(iso).toLocaleString("es-MX", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/New_York",
+  }) + " (hora del Este de EE.UU.)";

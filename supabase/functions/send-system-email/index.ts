@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { adminClient, corsHeaders, json, sendEmail, userClient } from "../_shared/resend.ts";
-import { emailLayout } from "../_shared/email-layout.ts";
+import { emailLayout, fmt } from "../_shared/email-layout.ts";
 
 const appUrl = () => Deno.env.get("APP_URL") ?? "https://www.acordelive.com";
 
@@ -43,94 +43,130 @@ serve(async (req) => {
     const name = profile?.full_name?.split(" ")[0] ?? "";
 
     const portal = `${appUrl()}/portal`;
+    const who = profile?.full_name && profile.full_name !== user.email
+      ? `${profile.full_name} (${user.email})`
+      : user.email!;
 
     let subject = "";
     let html = "";
     let idempotencyKey: string | undefined;
-    let notifyAdmins = false;
     let adminSubject = "";
     let adminHtml = "";
 
+    // Los datos salen siempre de la base de datos: el navegador solo dice qué correo toca.
     switch (template) {
       case "welcome": {
+        // Solo cuentas recién confirmadas; las antiguas no reciben una bienvenida tardía.
+        const confirmed = user.email_confirmed_at ? Date.parse(user.email_confirmed_at) : 0;
+        if (Date.now() - confirmed > 24 * 3600 * 1000) return json({ ok: true, status: "skipped" });
+
+        const next = String(user.user_metadata?.signup_next ?? "");
+        const { data: studio } = await db
+          .from("teacher_accounts").select("id").eq("owner_user_id", user.id).maybeSingle();
+        const teacher = !!studio || next.startsWith("/estudio");
+        const invited = !teacher && /^\/(invitacion\/|mi-estudio|[\w-]+\/unirme)/.test(next);
+        const v = teacher
+          ? {
+            kind: "maestro",
+            paragraphs: [
+              "Ya puedes abrir tu estudio, ponerle nombre e invitar a tus alumnos.",
+              "Desde tu panel programas clases, mandas tareas, charts y partituras, y llevas el seguimiento de tus interesados.",
+            ],
+            ctaLabel: "Entrar a mi estudio",
+            ctaUrl: `${appUrl()}/estudio`,
+          }
+          : invited
+          ? {
+            kind: "alumno de un estudio",
+            paragraphs: ["Ya puedes entrar al estudio de tu maestro y ver tus clases, tareas y herramientas de práctica."],
+            ctaLabel: "Entrar a mis clases",
+            ctaUrl: `${appUrl()}/mi-estudio`,
+          }
+          : {
+            kind: "alumno",
+            paragraphs: [
+              "Ya puedes elegir tu plan y tu instrumento, y empezar tu prueba de 3 días sin tarjeta.",
+              "Dentro encontrarás tus clases en vivo, cursos grabados, partituras y las herramientas de Acorde AI.",
+            ],
+            ctaLabel: "Empezar",
+            ctaUrl: `${appUrl()}/empezar`,
+          };
+
         subject = "¡Bienvenido a Acorde Live! 🎶";
-        html = emailLayout({
-          heading: "Tu cuenta está lista",
-          intro: name ? `Hola ${name},` : "Hola,",
-          paragraphs: [
-            "Ya puedes entrar a tu portal, elegir tu instrumento y activar tu prueba de 3 días.",
-            "Dentro encontrarás tus clases en vivo, cursos grabados, partituras y las herramientas de Acorde AI.",
-          ],
-          ctaLabel: "Entrar a mi portal",
-          ctaUrl: portal,
-        });
+        html = emailLayout({ heading: "Tu cuenta está lista", intro: name ? `Hola ${name},` : "Hola,", ...v });
         idempotencyKey = `welcome-${user.id}`;
-        notifyAdmins = true;
-        adminSubject = "Nuevo registro en Acorde Live";
-        adminHtml = emailLayout({
-          heading: "Nuevo alumno registrado",
-          paragraphs: [`${profile?.full_name ?? user.email} (${user.email}) creó su cuenta.`],
-        });
+        adminSubject = `Nuevo registro: ${v.kind}`;
+        adminHtml = emailLayout({ heading: `Nuevo registro: ${v.kind}`, paragraphs: [`${who} creó su cuenta.`] });
         break;
       }
       case "trial_started": {
+        const { data: trial } = await db
+          .from("trials").select("id, plan_key, ends_at")
+          .eq("user_id", user.id).eq("status", "trialing").gt("ends_at", new Date().toISOString())
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (!trial) return json({ error: "Sin prueba activa" }, 400);
+        const { data: plan } = await db.from("plans").select("name").eq("key", trial.plan_key).maybeSingle();
+        const planName = plan?.name ?? trial.plan_key;
+
         subject = "Tu prueba de 3 días ya empezó 🎸";
         html = emailLayout({
           heading: "Prueba activada",
           intro: name ? `Hola ${name},` : "Hola,",
           paragraphs: [
-            `Tu prueba del plan ${data.plan ?? ""} está activa${data.instrument ? ` para ${data.instrument}` : ""}.`,
-            data.endsAt
-              ? `Termina el ${new Date(data.endsAt).toLocaleDateString("es-MX", { day: "numeric", month: "long" })}. Te avisaremos 24 horas antes de cualquier cobro.`
-              : "Te avisaremos 24 horas antes de cualquier cobro.",
+            `Tu prueba del plan ${planName} está activa y termina el ${fmt(trial.ends_at)}.`,
+            "No te pedimos tarjeta y no se cobra nada al terminar. Te avisaremos un día antes.",
           ],
           ctaLabel: "Empezar mi primera clase",
           ctaUrl: portal,
         });
-        idempotencyKey = `trial-started-${user.id}`;
-        notifyAdmins = true;
+        idempotencyKey = `trial-started-${trial.id}`;
         adminSubject = "Nueva prueba iniciada";
-        adminHtml = emailLayout({
-          heading: "Prueba iniciada",
-          paragraphs: [`${user.email} inició prueba del plan ${data.plan ?? "-"} (${data.instrument ?? "-"}).`],
-        });
+        adminHtml = emailLayout({ heading: "Prueba iniciada", paragraphs: [`${who} inició la prueba del plan ${planName}.`] });
         break;
       }
       case "subscription_active": {
+        const { data: sub } = await db
+          .from("subscriptions").select("id, plan")
+          .eq("user_id", user.id).eq("status", "active").limit(1).maybeSingle();
+        if (!sub) return json({ error: "Sin membresía activa" }, 400);
+
         subject = "Tu membresía de Acorde Live está activa";
         html = emailLayout({
           heading: "Membresía activa",
           intro: name ? `Hola ${name},` : "Hola,",
-          paragraphs: [
-            `Gracias por suscribirte al plan ${data.plan ?? ""}. Ya tienes acceso completo a tu instrumento y a tus herramientas.`,
-          ],
+          paragraphs: [`Gracias por suscribirte al plan ${sub.plan}. Ya tienes acceso completo a tu instrumento y a tus herramientas.`],
           ctaLabel: "Ir a mi portal",
           ctaUrl: portal,
         });
-        notifyAdmins = true;
+        idempotencyKey = `subscription-active-${sub.id}`;
         adminSubject = "Nueva suscripción activa";
-        adminHtml = emailLayout({
-          heading: "Nueva suscripción",
-          paragraphs: [`${user.email} activó el plan ${data.plan ?? "-"}.`],
-        });
+        adminHtml = emailLayout({ heading: "Nueva suscripción", paragraphs: [`${who} activó el plan ${sub.plan}.`] });
         break;
       }
       case "class_registered": {
-        subject = `Estás inscrito: ${data.title ?? "clase en vivo"}`;
+        const { data: reg } = await db
+          .from("live_class_registrations").select("live_class_id, live_classes(title, scheduled_at)")
+          .eq("user_id", user.id).eq("live_class_id", String(data.classId ?? "")).maybeSingle();
+        const cls = reg?.live_classes as unknown as { title: string; scheduled_at: string } | null;
+        if (!cls) return json({ error: "Sin inscripción" }, 400);
+
+        subject = `Estás inscrito: ${cls.title}`;
         html = emailLayout({
           heading: "Inscripción confirmada",
           intro: name ? `Hola ${name},` : "Hola,",
           paragraphs: [
-            `${data.title ?? "Tu clase"}${data.when ? ` — ${data.when}` : ""}.`,
-            "Te enviaremos un recordatorio 24 horas y 1 hora antes con el enlace para entrar.",
+            `${cls.title}: ${fmt(cls.scheduled_at)}.`,
+            "Te mandaremos un recordatorio durante las 24 horas anteriores a la clase.",
           ],
-          ctaLabel: data.joinUrl ? "Ver mi clase" : "Ver mi calendario",
-          ctaUrl: data.joinUrl ?? `${appUrl()}/portal/calendario`,
+          ctaLabel: "Ver mi calendario",
+          ctaUrl: `${appUrl()}/portal/calendario`,
         });
-        idempotencyKey = data.classId ? `class-reg-${user.id}-${data.classId}` : undefined;
+        idempotencyKey = `class-reg-${user.id}-${data.classId}`;
         break;
       }
       case "admin_alert": {
+        const { data: isAdmin } = await db.rpc("has_role", { _user_id: user.id, _role: "admin" });
+        if (!isAdmin) return json({ error: "Forbidden" }, 403);
         const emails = await adminEmails(db);
         for (const to of emails) {
           await sendEmail(db, {
@@ -155,7 +191,8 @@ serve(async (req) => {
       idempotencyKey,
     });
 
-    if (notifyAdmins) {
+    // Solo la primera vez: repetir la llamada no vuelve a avisar al administrador.
+    if (adminSubject && result.status === "sent") {
       for (const to of await adminEmails(db)) {
         await sendEmail(db, { to, subject: adminSubject, html: adminHtml, template: "admin-alert" });
       }
