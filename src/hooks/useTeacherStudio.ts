@@ -88,6 +88,7 @@ export const useUpdateTeacherAccount = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['teacher-account'] });
+      qc.invalidateQueries({ queryKey: ['studio-status'] });
       qc.invalidateQueries({ queryKey: ['admin-teacher-accounts'] });
     },
   });
