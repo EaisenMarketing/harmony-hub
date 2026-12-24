@@ -21,12 +21,10 @@ const LeadCapturePage = () => {
   useEffect(() => {
     if (!code) return;
     supabase
-      .from('teacher_accounts')
-      .select('studio_name')
-      .eq('invite_code', code)
-      .maybeSingle()
+      .rpc('studio_public_profile', { _slug: code })
       .then(({ data }) => {
-        if (data?.studio_name) setStudio(data.studio_name);
+        const row = data?.find((r) => r.invite_code === code);
+        if (row) setStudio(row.studio_name);
         else setInvalid(true);
       });
   }, [code]);

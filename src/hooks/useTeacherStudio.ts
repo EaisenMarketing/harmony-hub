@@ -482,21 +482,6 @@ export const useUpdateMyAssignment = () => {
 /* Invitación                                                          */
 /* ------------------------------------------------------------------ */
 
-export const useStudioByInviteCode = (code?: string) =>
-  useQuery({
-    queryKey: ['studio-by-invite', code],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('teacher_accounts')
-        .select('id,studio_name,primary_instrument,bio,status')
-        .eq('invite_code', code!)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!code,
-  });
-
 export const useClaimStudioInvite = () => {
   const qc = useQueryClient();
   return useMutation({
