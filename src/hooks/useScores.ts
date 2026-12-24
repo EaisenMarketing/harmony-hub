@@ -137,7 +137,11 @@ export const useGenerateScore = () => {
       tempo?: number;
     }) => {
       const { data, error } = await supabase.functions.invoke('generate-score', { body: input });
-      if (error) throw error;
+      if (error) {
+        // El motivo (por ejemplo, el plan) viene en el cuerpo de la respuesta.
+        const reason = await (error.context as Response | undefined)?.json?.().catch(() => null);
+        throw new Error(reason?.error ?? 'Intenta de nuevo.');
+      }
       if ((data as { error?: string })?.error) throw new Error((data as { error?: string }).error);
       return data as { doc: ScoreDoc; notes?: string };
     },

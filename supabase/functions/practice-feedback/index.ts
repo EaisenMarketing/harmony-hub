@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { aiChat, aiConfigured } from "../_shared/ai.ts";
+import { aiChat, aiConfigured, planDenied } from "../_shared/ai.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -44,6 +44,8 @@ serve(async (req) => {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+    const denied = await planDenied(req, user.id, 'practice_feedback', corsHeaders);
+    if (denied) return denied;
 
     if (!aiConfigured()) throw new Error('AI key is not configured');
 

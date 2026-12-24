@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { aiChat, aiConfigured } from "../_shared/ai.ts";
+import { aiChat, aiConfigured, planDenied } from "../_shared/ai.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -37,6 +37,8 @@ serve(async (req) => {
     );
     const { data: { user } } = await authClient.auth.getUser();
     if (!user) return json({ error: 'Unauthorized' }, 401);
+    const denied = await planDenied(req, user.id, null, corsHeaders);
+    if (denied) return denied;
 
     const body = await req.json().catch(() => ({}));
     let prompt = typeof body.prompt === 'string' ? body.prompt.trim().slice(0, 1200) : '';
