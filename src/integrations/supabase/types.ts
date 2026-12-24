@@ -3982,21 +3982,6 @@ export type Database = {
         }
         Returns: string
       }
-      submit_teacher_lead: {
-        Args: {
-          _email: string
-          _full_name: string
-          _instrument?: string
-          _invite_code: string
-          _message?: string
-          _phone?: string
-        }
-        Returns: {
-          message: string
-          ok: boolean
-          studio_name: string
-        }[]
-      }
       teacher_seats_used: { Args: { _account_id: string }; Returns: number }
       unsubscribe_email: { Args: { _email: string }; Returns: boolean }
       valid_email: { Args: { _email: string }; Returns: boolean }
