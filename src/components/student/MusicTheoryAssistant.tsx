@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { BookOpen, Send, Loader2, Lock, Bot, User } from 'lucide-react';
+import { BookOpen, Send, Loader2, Bot, User } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import ReactMarkdown from 'react-markdown';
@@ -13,11 +13,7 @@ interface Message {
   content: string;
 }
 
-interface MusicTheoryAssistantProps {
-  userPlan: string;
-}
-
-export const MusicTheoryAssistant = ({ userPlan }: MusicTheoryAssistantProps) => {
+export const MusicTheoryAssistant = () => {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -25,7 +21,6 @@ export const MusicTheoryAssistant = ({ userPlan }: MusicTheoryAssistantProps) =>
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  const hasAccess = ['standard', 'pro', 'production'].includes(userPlan);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -74,34 +69,6 @@ export const MusicTheoryAssistant = ({ userPlan }: MusicTheoryAssistantProps) =>
     'Explícame la progresión II-V-I',
     '¿Qué escalas usar sobre acordes dominantes?',
   ];
-
-  if (!hasAccess) {
-    return (
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button variant="outline" className="gap-2">
-            <BookOpen className="w-4 h-4" />
-            Asistente de Teoría
-            <Lock className="w-3 h-3" />
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Lock className="w-5 h-5" />
-              Función Premium
-            </DialogTitle>
-          </DialogHeader>
-          <div className="text-center py-6">
-            <p className="text-muted-foreground mb-4">
-              El asistente de teoría musical con IA está disponible para suscripciones Standard y Pro.
-            </p>
-            <Button variant="premium">Actualizar Suscripción</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    );
-  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

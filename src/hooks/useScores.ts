@@ -20,7 +20,7 @@ export interface ScoreRow {
   created_at: string;
 }
 
-const toDoc = (r: ScoreRow): ScoreDoc => ({
+export const toDoc = (r: ScoreRow): ScoreDoc => ({
   id: r.id,
   title: r.title,
   instrument: r.instrument as ScoreInstrument,
@@ -43,6 +43,7 @@ export const useMyScores = () => {
       const { data, error } = await supabase
         .from('scores')
         .select('*')
+        .eq('user_id', user!.id)
         .is('content->chart', null)
         .order('updated_at', { ascending: false });
       if (error) throw error;

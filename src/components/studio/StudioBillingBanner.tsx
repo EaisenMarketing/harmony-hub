@@ -29,7 +29,7 @@ export const StudioBillingBanner = ({ account }: { account: TeacherAccount }) =>
             : 'Tu suscripción de maestro no está activa. Renueva tu plan para reactivar el acceso de tus alumnos.'}
         </p>
         <Button size="sm" asChild>
-          <Link to="/maestros/planes">Ver planes para maestros</Link>
+          <Link to="/maestros/planes#planes">Ver planes para maestros</Link>
         </Button>
       </Card>
     );
@@ -49,7 +49,7 @@ export const StudioBillingBanner = ({ account }: { account: TeacherAccount }) =>
           Durante la prueba puedes invitar hasta {status.seat_limit} alumnos y usar todas las herramientas.
         </p>
         <Button size="sm" variant="outline" asChild>
-          <Link to="/maestros/planes">Activar plan ${plan.price}/mes</Link>
+          <Link to="/maestros/planes#planes">Activar plan ${plan.price}/mes</Link>
         </Button>
       </Card>
     );

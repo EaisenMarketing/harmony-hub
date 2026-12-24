@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Camera, Upload, Loader2, Piano, Guitar, ScanLine, Sparkles, Lock } from 'lucide-react';
+import { Camera, Upload, Loader2, Piano, Guitar, ScanLine, Sparkles } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,10 +17,6 @@ interface DetectionResult {
   suggestions?: string;
 }
 
-interface Props {
-  userPlan: string;
-}
-
 const fileToBase64 = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -29,7 +25,7 @@ const fileToBase64 = (file: File): Promise<string> =>
     reader.readAsDataURL(file);
   });
 
-export const ChordPhotoDetector = ({ userPlan }: Props) => {
+export const ChordPhotoDetector = () => {
   const { data: enabled } = useEnabledInstruments();
   const hasPiano = enabled?.hasPiano ?? true;
   const hasGuitar = enabled?.hasGuitar ?? true;
@@ -45,7 +41,6 @@ export const ChordPhotoDetector = ({ userPlan }: Props) => {
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
-  const hasAccess = ['standard', 'pro', 'production'].includes(userPlan);
 
   const reset = () => {
     setPreview(null);
@@ -109,16 +104,6 @@ export const ChordPhotoDetector = ({ userPlan }: Props) => {
       setLoading(false);
     }
   };
-
-  if (!hasAccess) {
-    return (
-      <Button variant="outline" className="gap-2" disabled>
-        <ScanLine className="w-4 h-4" />
-        Detectar Acorde (Foto)
-        <Lock className="w-3 h-3" />
-      </Button>
-    );
-  }
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>

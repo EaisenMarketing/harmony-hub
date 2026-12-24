@@ -1,3 +1,4 @@
+import { clearNext } from '@/lib/auth-redirect';
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
@@ -30,7 +31,7 @@ const StudioInvitePage = () => {
       if (res?.joined) {
         setDone(true);
         toast({ title: '¡Listo!', description: `Ya eres alumno de ${res.studio_name}.` });
-        setTimeout(() => navigate('/portal'), 1200);
+        setTimeout(() => navigate('/mi-estudio'), 1200);
       } else {
         toast({
           title: 'No pudimos unirte',
@@ -42,6 +43,8 @@ const StudioInvitePage = () => {
       toast({ title: 'Error', description: e instanceof Error ? e.message : '', variant: 'destructive' });
     }
   };
+
+  useEffect(() => { if (user) clearNext(); }, [user]);
 
   useEffect(() => {
     if (!loading && user && studio && !done && !claim.isPending) {
@@ -78,12 +81,12 @@ const StudioInvitePage = () => {
 
             {!user ? (
               <Button asChild className="w-full">
-                <Link to={`/auth?next=${encodeURIComponent(window.location.pathname)}`}>
+                <Link to={`/auth?mode=signup&next=${encodeURIComponent(window.location.pathname)}`}>
                   Crear cuenta o iniciar sesión
                 </Link>
               </Button>
             ) : done ? (
-              <p className="text-sm text-primary">¡Ya eres parte del estudio! Te llevamos a tu portal…</p>
+              <p className="text-sm text-primary">¡Ya eres parte del estudio! Te llevamos a tus clases y tareas…</p>
             ) : (
               <Button className="w-full" onClick={join} disabled={claim.isPending}>
                 {claim.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}

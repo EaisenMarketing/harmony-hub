@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { CheckCircle2, ClipboardList, Video, FileText, Plus } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { INSTRUMENT_PLANS } from '@/lib/instrument-access';
+import { dueAtFromInput, homeworkKindLabel } from '@/lib/homework';
+import { MaterialSelect, type Material } from './MaterialSelect';
 import {
   useStudioCourses,
   useStudioAllLessons,
@@ -44,6 +46,7 @@ export const StudioStudentDetail = ({
 
   const [kind, setKind] = useState<(typeof KINDS)[number]['key']>('task');
   const [form, setForm] = useState({ title: '', instructions: '', link: '', due_at: '' });
+  const [picked, setPicked] = useState<Material | null>(null);
 
   const completedLessonIds = useMemo(
     () =>
@@ -69,6 +72,7 @@ export const StudioStudentDetail = ({
 
   const submit = async () => {
     if (!student) return;
+    const material = kind === 'task' ? picked : null;
     if (!form.title.trim()) {
       toast({ title: 'Escribe un título', variant: 'destructive' });
       return;
@@ -82,11 +86,13 @@ export const StudioStudentDetail = ({
         teacher_student_id: student.id,
         title: form.title.trim(),
         instructions: instructions || null,
-        tool_key: kind === 'task' ? null : kind,
-        due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
+        tool_key: material?.kind ?? (kind === 'task' ? null : kind),
+        score_id: material?.id ?? null,
+        due_at: dueAtFromInput(form.due_at),
       });
       toast({ title: kind === 'live_class' ? 'Clase en vivo asignada' : kind === 'material' ? 'Material asignado' : 'Tarea asignada' });
       setForm({ title: '', instructions: '', link: '', due_at: '' });
+      setPicked(null);
     } catch (e) {
       toast({ title: 'No se pudo asignar', description: e instanceof Error ? e.message : '', variant: 'destructive' });
     }
@@ -150,7 +156,7 @@ export const StudioStudentDetail = ({
                       <div className="min-w-0">
                         <p className="text-sm text-foreground font-medium truncate">{a.title}</p>
                         <p className="text-[11px] text-muted-foreground">
-                          {KINDS.find((k) => k.key === a.tool_key)?.label ?? 'Tarea'}
+                          {homeworkKindLabel(a.tool_key)}
                           {a.due_at ? ` · vence ${new Date(a.due_at).toLocaleDateString('es-MX')}` : ''}
                         </p>
                       </div>
@@ -197,6 +203,16 @@ export const StudioStudentDetail = ({
               <Label>{kind === 'task' ? 'Instrucciones' : 'Detalles'}</Label>
               <Textarea rows={2} value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} />
             </div>
+            {kind === 'task' && (
+              <div className="space-y-1.5">
+                <Label htmlFor="alumno-material">Chart o partitura</Label>
+                <MaterialSelect
+                  id="alumno-material"
+                  value={picked?.id ?? ''}
+                  onChange={(m) => { setPicked(m); if (m) setForm((f) => ({ ...f, title: f.title || m.title })); }}
+                />
+              </div>
+            )}
             {kind !== 'task' && (
               <div className="space-y-1.5">
                 <Label>{kind === 'live_class' ? 'Enlace de la clase (Zoom/Meet)' : 'Enlace del material'}</Label>

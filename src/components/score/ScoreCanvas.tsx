@@ -22,6 +22,7 @@ interface Props {
 }
 
 const MEASURE_W = 260;
+const CLEF_W = 80;
 const LEFT_PAD = 12;
 
 function cssVarColor(el: HTMLElement, name: string, fallback: string): string {
@@ -32,6 +33,9 @@ function cssVarColor(el: HTMLElement, name: string, fallback: string): string {
 function toVfDuration(n: ScoreNote): string {
   return `${n.duration}${n.rest ? 'r' : ''}`;
 }
+
+/** Guitarra y bajo se escriben una octava más arriba de como suenan. */
+const writtenKey = (k: string) => k.replace(/\/(-?\d+)$/, (_, o) => `/${Number(o) + 1}`);
 
 function restKey(clef: string): string {
   return clef === 'bass' ? 'd/3' : clef === 'percussion' ? 'c/5' : 'b/4';
@@ -59,7 +63,9 @@ export const ScoreCanvas = ({
     const measures = doc.content.measures.length ? doc.content.measures : [{ notes: [] }];
     const rows = Math.ceil(measures.length / perRow);
     const rowH = cfg.tuning ? 250 : cfg.grandStaff ? 220 : 140;
-    const width = LEFT_PAD * 2 + perRow * MEASURE_W + 40;
+    // El compás se ensancha si lleva muchas notas; el primero de cada fila, además, por la clave.
+    const measureW = Math.max(MEASURE_W, Math.max(...measures.map((m) => m.notes.length)) * 26 + 40);
+    const width = LEFT_PAD * 2 + CLEF_W + perRow * measureW + 10;
     const height = rows * rowH + 30;
 
     const renderer = new Renderer(host, Renderer.Backends.SVG);
@@ -75,13 +81,13 @@ export const ScoreCanvas = ({
       const row = Math.floor(mi / perRow);
       const col = mi % perRow;
       const isFirstOfRow = col === 0;
-      const x = LEFT_PAD + col * MEASURE_W + (isFirstOfRow ? 0 : 0);
+      const x = LEFT_PAD + col * measureW + (isFirstOfRow ? 0 : CLEF_W);
       const y = 16 + row * rowH;
-      const w = MEASURE_W;
+      const w = measureW + (isFirstOfRow ? CLEF_W : 0);
 
       const stave = new Stave(x, y, w);
       if (isFirstOfRow) {
-        stave.addClef(cfg.clef);
+        stave.addClef(cfg.clef, 'default', cfg.tuning ? '8vb' : undefined);
         if (mi === 0) {
           stave.addTimeSignature(doc.time_signature);
           if (!cfg.isDrums) stave.addKeySignature(doc.key_signature.replace(/m$/, 'm'));
@@ -130,7 +136,7 @@ export const ScoreCanvas = ({
           ? [restKey(cfg.clef)]
           : cfg.isDrums
             ? (n.drums?.length ? n.drums.map((d) => DRUM_MAP[d].key) : ['c/5'])
-            : n.keys;
+            : cfg.tuning ? n.keys.map(writtenKey) : n.keys;
 
         // reparto de manos para piano: C4 (midi 60) hacia arriba = mano derecha
         const rightKeys = cfg.grandStaff && !n.rest
@@ -221,7 +227,11 @@ export const ScoreCanvas = ({
 
       const fmt = new Formatter();
       voices.forEach((v) => fmt.joinVoices([v]));
-      fmt.format(voices, w - (isFirstOfRow ? 90 : 30));
+      // Todos los pentagramas empiezan a la vez: así cada número de la tablatura cae bajo su nota.
+      const staves = [stave, bassStave, tabStave].filter((s) => s !== null);
+      const startX = Math.max(...staves.map((s) => s.getNoteStartX()));
+      staves.forEach((s) => s.setNoteStartX(startX));
+      fmt.format(voices, x + w - startX - 24);
 
       const beams = Beam.generateBeams(staveNotes.filter((sn) => !sn.isRest()));
       const bassBeams = bassNotes.length
@@ -323,7 +333,7 @@ export const ScoreCanvas = ({
       className="w-full overflow-x-auto rounded-xl p-3"
       style={{ background: 'hsl(var(--score-paper))' }}
     >
-      <div ref={hostRef} onClick={handleClick} className="cursor-pointer min-w-[560px]" />
+      <div ref={hostRef} onClick={handleClick} className={`cursor-pointer ${measuresPerRow > 1 ? 'min-w-[560px]' : ''}`} />
     </div>
   );
 };

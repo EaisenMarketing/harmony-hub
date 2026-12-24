@@ -3,6 +3,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { authCallbackUrl } from '@/lib/auth-redirect';
 
 interface AuthContextType {
   user: User | null;
@@ -150,7 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [location.pathname]);
 
   const signUp = async (email: string, password: string, fullName?: string) => {
-    const redirectUrl = `${window.location.origin}/auth/callback`;
+    const redirectUrl = authCallbackUrl();
     const { error } = await supabase.auth.signUp({
       email,
       password,

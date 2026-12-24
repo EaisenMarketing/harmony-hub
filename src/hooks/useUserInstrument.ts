@@ -19,10 +19,13 @@ export const useUserInstrument = () => {
       if (error) throw error;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const raw = (data as any)?.primary_instrument;
-      return {
-        instrument: isValidInstrument(raw) ? raw : null,
-        loaded: true,
-      };
+      if (isValidInstrument(raw)) return { instrument: raw, loaded: true };
+
+      // Maestros con estudio y sus alumnos: vale el instrumento del estudio, sin volver a preguntarlo.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: ent } = await (supabase as any).rpc('current_entitlement', { _user_id: user.id });
+      const fromStudio = (Array.isArray(ent) ? ent[0] : ent)?.instrument_slug;
+      return { instrument: isValidInstrument(fromStudio) ? fromStudio : null, loaded: true };
     },
     enabled: !!user?.id,
     staleTime: 60_000,

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Library, Lock, Trash2, Music2, ExternalLink, Loader2 } from 'lucide-react';
+import { useHasProPlan } from '@/hooks/useMembership';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -32,16 +33,12 @@ interface SavedSong {
   created_at: string;
 }
 
-interface SongLibraryModalProps {
-  userPlan: string;
-}
-
-export const SongLibraryModal = ({ userPlan }: SongLibraryModalProps) => {
+export const SongLibraryModal = () => {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const isPro = ['pro', 'production'].includes(userPlan);
+  const isPro = useHasProPlan();
 
   const { data: savedSongs = [], isLoading } = useQuery({
     queryKey: ['saved-songs'],

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,8 @@ import logo from '@/assets/logo.webp';
 import { useToast } from '@/hooks/use-toast';
 import { z } from 'zod';
 import {
+  authCallbackUrl,
+  saveNext,
   resolveDestination,
   savePendingInstrument,
   readPendingInstrument,
@@ -48,6 +50,12 @@ const Auth = () => {
   const selectedPlan = selectedInstrument ? INSTRUMENT_PLAN_MAP[selectedInstrument] : null;
 
   const modeParam = searchParams.get('mode');
+  const nextParam = searchParams.get('next');
+  const { state } = useLocation();
+  const from = (state as { from?: string } | null)?.from;
+
+  // Va antes de los demás efectos: con sesión abierta se redirige enseguida.
+  useEffect(() => { saveNext(nextParam ?? from); }, [nextParam, from]);
 
   useEffect(() => {
     if (modeParam === 'register' || modeParam === 'signup') setDefaultTab('signup');
@@ -61,6 +69,7 @@ const Auth = () => {
     }
   }, [planParam]);
 
+  // Único sitio que redirige tras entrar: hacerlo dos veces pisaba el destino recordado.
   useEffect(() => {
     if (user) {
       resolveDestination(user.id).then((dest) => navigate(dest, { replace: true }));
@@ -134,11 +143,6 @@ const Auth = () => {
         title: '¡Bienvenido!',
         description: 'Has iniciado sesión correctamente',
       });
-      const { data: sessionData } = await supabase.auth.getUser();
-      if (sessionData.user) {
-        const dest = await resolveDestination(sessionData.user.id);
-        navigate(dest, { replace: true });
-      }
     }
 
     setIsLoading(false);
@@ -159,7 +163,7 @@ const Auth = () => {
       email: loginEmail,
       type: 'signup',
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: authCallbackUrl(),
       },
     });
     setIsLoading(false);
@@ -223,12 +227,7 @@ const Auth = () => {
 
     if (!result.redirected) {
       const { data } = await supabase.auth.getUser();
-      if (data.user) {
-        const dest = await resolveDestination(data.user.id);
-        navigate(dest, { replace: true });
-      } else {
-        setIsLoading(false);
-      }
+      if (!data.user) setIsLoading(false);
     }
   };
 

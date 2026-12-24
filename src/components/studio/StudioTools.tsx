@@ -37,7 +37,7 @@ export const StudioTools = ({ account }: { account: TeacherAccount }) => {
           <MetronomeTunerModal />
           <ChordCreatorModal userInstrument={instrument} />
           <AIToolGate toolKey="theory_assistant" toolName="Asistente de teoría musical" buttonLabel="Teoría">
-            <MusicTheoryAssistant userPlan="premium" />
+            <MusicTheoryAssistant />
           </AIToolGate>
           <AIToolGate
             toolKey="chord_generator"
@@ -45,7 +45,7 @@ export const StudioTools = ({ account }: { account: TeacherAccount }) => {
             allowedInstruments={AI_TOOL_INSTRUMENTS.chord_generator}
             buttonLabel="Acordes"
           >
-            <ChordGeneratorModal userPlan="premium" />
+            <ChordGeneratorModal />
           </AIToolGate>
           <AIToolGate
             toolKey="chord_photo"
@@ -53,10 +53,10 @@ export const StudioTools = ({ account }: { account: TeacherAccount }) => {
             allowedInstruments={AI_TOOL_INSTRUMENTS.chord_photo}
             buttonLabel="Foto acordes"
           >
-            <ChordPhotoDetector userPlan="premium" />
+            <ChordPhotoDetector />
           </AIToolGate>
           <AIToolGate toolKey="song_analyzer" toolName="Analizador de canciones IA" buttonLabel="Canciones">
-            <SongAnalyzerModal userPlan="premium" />
+            <SongAnalyzerModal />
           </AIToolGate>
           <Button asChild variant="outline" size="sm" className="gap-2">
             <Link to="/portal/charts">

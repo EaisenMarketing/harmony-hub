@@ -33,6 +33,7 @@ const SupportPage = lazy(() => import("./pages/public/SupportPage"));
 const FreeMaterialPage = lazy(() => import("./pages/public/FreeMaterialPage"));
 const LeadCapturePage = lazy(() => import("./pages/public/LeadCapturePage"));
 const StudioLandingPage = lazy(() => import("./pages/public/StudioLandingPage"));
+const HomeworkPage = lazy(() => import("./pages/HomeworkPage"));
 const SharedChartPage = lazy(() => import("./pages/public/SharedChartPage"));
 const UnsubscribePage = lazy(() => import("./pages/public/UnsubscribePage"));
 // (StaticPages se carga vía helper S abajo)
@@ -122,6 +123,7 @@ const App = () => (
         <Route path="/instructor/*" element={<WithAuth><InstructorPanel /></WithAuth>} />
         <Route path="/estudio" element={<WithAuth><StudioPanel /></WithAuth>} />
         <Route path="/estudio/*" element={<WithAuth><StudioPanel /></WithAuth>} />
+        <Route path="/mi-estudio/tarea/:id" element={<WithAuth><HomeworkPage /></WithAuth>} />
         <Route path="/mi-estudio" element={<WithAuth><MyStudioPage /></WithAuth>} />
         <Route path="/invitacion/:code" element={<WithAuth><StudioInvitePage /></WithAuth>} />
         <Route path="/adflow" element={<WithAuth><AdFlowDashboard /></WithAuth>} />

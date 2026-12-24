@@ -47,6 +47,12 @@ export const useEntitlement = () => {
   });
 };
 
+/** Exportar y guardar en la biblioteca: planes Pro y Premium (los estudios de maestros tienen Premium). */
+export const useHasProPlan = () => {
+  const { data: ent } = useEntitlement();
+  return !!ent && (ent.is_admin || (ent.status === 'active' && (ent.plan_key === 'pro' || ent.plan_key === 'premium')));
+};
+
 export const usePlansCatalog = () =>
   useQuery({
     queryKey: ['plans-catalog'],

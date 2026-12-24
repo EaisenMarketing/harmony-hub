@@ -21,6 +21,7 @@ import {
 import { ALL_TONICS, chordLabel, keyName, mod12, parseChord, parseKey } from '@/lib/chart/theory';
 import { useChartPlayer } from '@/lib/chart/useChartPlayer';
 import { ChartPlayerBar } from './ChartPlayerBar';
+import { SendHomework } from '@/components/studio/SendHomework';
 import { ChartSheet, DESKTOP_SHEET, PHONE_SHEET, type Clef } from './ChartSheet';
 
 interface Props {
@@ -300,6 +301,7 @@ export const ChartWorkspace = ({
           {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />} PDF
         </Button>
 
+        {!readOnly && record && <SendHomework material={{ id: record.id, kind: 'chart', title: doc.title || 'Chart sin título' }} />}
         {!readOnly && (
           <Popover>
             <PopoverTrigger asChild><Button variant="outline" className="gap-2"><Share2 className="w-4 h-4" /> Compartir</Button></PopoverTrigger>

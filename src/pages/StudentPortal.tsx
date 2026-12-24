@@ -33,6 +33,7 @@ import { ChordPhotoDetector } from '@/components/student/ChordPhotoDetector';
 import { ChordCreatorModal } from '@/components/student/ChordCreatorModal';
 import { SelectInstrumentGate } from '@/components/student/SelectInstrumentGate';
 import { AIToolGate } from '@/components/student/AIToolGate';
+import { MyTeacherBanner } from '@/components/student/MyTeacherBanner';
 import { TrialBanner } from '@/components/student/TrialBanner';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useUserInstrument } from '@/hooks/useUserInstrument';
@@ -44,7 +45,6 @@ import {
   useUpcomingClasses,
   useStudentStats
 } from '@/hooks/useStudentData';
-import { useUserPlan } from '@/hooks/useCourseViewer';
 import { MobileBottomNav } from '@/components/student/MobileBottomNav';
 
 const ChartsSection = lazy(() => import('@/components/chart/ChartsSection'));
@@ -58,7 +58,6 @@ const StudentPortal = () => {
   const { data: courses = [], isLoading: coursesLoading } = useStudentCourses();
   const { data: classes = [], isLoading: classesLoading } = useUpcomingClasses();
   const { data: stats } = useStudentStats();
-  const { data: userPlan = 'basic' } = useUserPlan();
   const { data: userIns, isLoading: insLoading } = useUserInstrument();
   const { data: isAdmin } = useIsAdmin();
   const primaryInstrument = userIns?.instrument ?? null;
@@ -154,7 +153,7 @@ const StudentPortal = () => {
                   toolName="Asistente de teoría musical"
                   buttonLabel="Teoría"
                 >
-                  <MusicTheoryAssistant userPlan={userPlan} />
+                  <MusicTheoryAssistant />
                 </AIToolGate>
                 <AIToolGate
                   toolKey="chord_generator"
@@ -162,7 +161,7 @@ const StudentPortal = () => {
                   allowedInstruments={AI_TOOL_INSTRUMENTS.chord_generator}
                   buttonLabel="Acordes"
                 >
-                  <ChordGeneratorModal userPlan={userPlan} />
+                  <ChordGeneratorModal />
                 </AIToolGate>
                 <AIToolGate
                   toolKey="chord_photo"
@@ -170,7 +169,7 @@ const StudentPortal = () => {
                   allowedInstruments={AI_TOOL_INSTRUMENTS.chord_photo}
                   buttonLabel="Foto acordes"
                 >
-                  <ChordPhotoDetector userPlan={userPlan} />
+                  <ChordPhotoDetector />
                 </AIToolGate>
                 {['guitar', 'electric_guitar', 'bass'].includes(userIns?.instrument || '') && (
                   <ChordCreatorModal userInstrument={userIns?.instrument} />
@@ -185,17 +184,18 @@ const StudentPortal = () => {
                   <PracticeFeedbackModal />
                 </AIToolGate>
                 <AIToolGate toolKey="song_analyzer" toolName="Analizador de canciones IA" buttonLabel="Canciones">
-                  <SongAnalyzerModal userPlan={userPlan} />
+                  <SongAnalyzerModal />
                 </AIToolGate>
                 <Button variant="outline" className="gap-2" onClick={() => navigate('/portal/charts')}>
                   <ListMusic className="w-4 h-4" />
                   Charts con IA
                 </Button>
-                <SongLibraryModal userPlan={userPlan} />
+                <SongLibraryModal />
               </div>
             </header>
 
             <TrialBanner />
+            <MyTeacherBanner />
 
 
 

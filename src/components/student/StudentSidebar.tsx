@@ -26,6 +26,8 @@ import { useStudentProfile } from '@/hooks/useStudentData';
 import { useIsAdmin } from '@/hooks/useAdminData';
 import { useIsInstructor, useInstructorProfile } from '@/hooks/useInstructorData';
 import { useUserInstrument } from '@/hooks/useUserInstrument';
+import { useMyTeacherAccount } from '@/hooks/useTeacherStudio';
+import { INSTRUMENT_PLAN_MAP } from '@/lib/instrument-access';
 
 const baseNavigation = [
   { name: 'Dashboard', href: '/portal', icon: LayoutDashboard },
@@ -51,6 +53,7 @@ export const StudentSidebar = () => {
   const { data: isInstructor } = useIsInstructor();
   const { data: instructorProfile } = useInstructorProfile();
   const { data: userIns } = useUserInstrument();
+  const { data: studio } = useMyTeacherAccount();
 
   const navigation = [
     ...baseNavigation.slice(0, 3),
@@ -97,7 +100,7 @@ export const StudentSidebar = () => {
               {profile?.full_name || 'Estudiante'}
             </p>
             <p className="text-xs text-muted-foreground truncate">
-              {userIns?.instrument ? `Plan ${userIns.instrument}` : 'Sin instrumento'}
+              {userIns?.instrument ? INSTRUMENT_PLAN_MAP[userIns.instrument]?.label : 'Sin instrumento'}
             </p>
 
           </div>
@@ -156,16 +159,16 @@ export const StudentSidebar = () => {
         </div>
       )}
 
-      {/* Become Instructor Link - show only if not already an instructor */}
-      {!showInstructorLink && (
+      {/* El maestro con estudio vuelve a su estudio; los demás pueden postularse como instructores */}
+      {(studio || !showInstructorLink) && (
         <div className="p-3 border-t border-border">
-          <Link to="/instructor">
+          <Link to={studio ? '/estudio' : '/instructor'}>
             <Button
               variant="outline"
               className="w-full justify-start gap-3 text-muted-foreground hover:text-foreground"
             >
               <GraduationCap className="w-5 h-5" />
-              Ser Instructor
+              {studio ? 'Volver a mi estudio' : 'Ser instructor'}
             </Button>
           </Link>
         </div>

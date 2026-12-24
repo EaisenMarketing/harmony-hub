@@ -2412,6 +2412,7 @@ export type Database = {
           due_at: string | null
           id: string
           instructions: string | null
+          score_id: string | null
           status: string
           student_notes: string | null
           teacher_account_id: string
@@ -2426,6 +2427,7 @@ export type Database = {
           due_at?: string | null
           id?: string
           instructions?: string | null
+          score_id?: string | null
           status?: string
           student_notes?: string | null
           teacher_account_id: string
@@ -2440,6 +2442,7 @@ export type Database = {
           due_at?: string | null
           id?: string
           instructions?: string | null
+          score_id?: string | null
           status?: string
           student_notes?: string | null
           teacher_account_id?: string
@@ -2449,6 +2452,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "teacher_assignments_score_id_fkey"
+            columns: ["score_id"]
+            isOneToOne: false
+            referencedRelation: "scores"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "teacher_assignments_teacher_account_id_fkey"
             columns: ["teacher_account_id"]

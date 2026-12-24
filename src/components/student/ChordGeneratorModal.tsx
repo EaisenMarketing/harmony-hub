@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Music, Piano, Guitar, Loader2, Lock } from 'lucide-react';
+import { Music, Piano, Guitar, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { GuitarChordDiagram } from './GuitarChordDiagram';
@@ -22,11 +22,7 @@ interface ChordData {
   strumPattern?: string;
 }
 
-interface ChordGeneratorModalProps {
-  userPlan: string;
-}
-
-export const ChordGeneratorModal = ({ userPlan }: ChordGeneratorModalProps) => {
+export const ChordGeneratorModal = () => {
   const { data: enabled } = useEnabledInstruments();
   const hasPiano = enabled?.hasPiano ?? true;
   const hasGuitar = enabled?.hasGuitar ?? true;
@@ -44,7 +40,6 @@ export const ChordGeneratorModal = ({ userPlan }: ChordGeneratorModalProps) => {
     if (instrument === 'guitar' && !hasGuitar && hasPiano) setInstrument('piano');
   }, [hasPiano, hasGuitar, instrument]);
 
-  const hasAccess = ['standard', 'pro', 'production'].includes(userPlan);
 
   const handleGenerateChord = async () => {
     if (!chordName.trim()) {
@@ -82,34 +77,6 @@ export const ChordGeneratorModal = ({ userPlan }: ChordGeneratorModalProps) => {
       setLoading(false);
     }
   };
-
-  if (!hasAccess) {
-    return (
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button variant="outline" className="gap-2">
-            <Music className="w-4 h-4" />
-            Generador de Acordes
-            <Lock className="w-3 h-3" />
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Lock className="w-5 h-5" />
-              Función Premium
-            </DialogTitle>
-          </DialogHeader>
-          <div className="text-center py-6">
-            <p className="text-muted-foreground mb-4">
-              El generador de acordes con IA está disponible para suscripciones Standard y Pro.
-            </p>
-            <Button variant="premium">Actualizar Suscripción</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    );
-  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

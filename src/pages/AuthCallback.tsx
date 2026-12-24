@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { resolveDestination } from '@/lib/auth-redirect';
+import { resolveDestination, saveNext } from '@/lib/auth-redirect';
 
 /**
  * Destino de los enlaces de email (verificación / magic link / OAuth).
@@ -15,6 +15,7 @@ const AuthCallback = () => {
 
   useEffect(() => {
     let done = false;
+    saveNext(new URLSearchParams(window.location.search).get('next'));
 
     const finish = async () => {
       if (done) return;

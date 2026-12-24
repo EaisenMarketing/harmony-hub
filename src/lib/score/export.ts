@@ -87,7 +87,7 @@ export function exportMusicXml(doc: ScoreDoc) {
     }).join('\n');
 
     const attrs = i === 0
-      ? `      <attributes><divisions>8</divisions><key><fifths>0</fifths></key><time><beats>${beats}</beats><beat-type>${beatType}</beat-type></time><clef><sign>${sign}</sign><line>${line}</line></clef></attributes>\n`
+      ? `      <attributes><divisions>8</divisions><key><fifths>0</fifths></key><time><beats>${beats}</beats><beat-type>${beatType}</beat-type></time><clef><sign>${sign}</sign><line>${line}</line>${cfg.tuning ? '<clef-octave-change>-1</clef-octave-change>' : ''}</clef></attributes>\n`
       : '';
     return `    <measure number="${i + 1}">\n${attrs}${notes}\n    </measure>`;
   }).join('\n');

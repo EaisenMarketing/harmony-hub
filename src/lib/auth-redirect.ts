@@ -1,6 +1,34 @@
 import { supabase } from '@/integrations/supabase/client';
 import { isValidInstrument, type InstrumentSlug } from '@/lib/instrument-access';
 
+const NEXT_KEY = 'acorde:next';
+const NEXT_TTL = 2 * 24 * 3600 * 1000;
+const NEXT_OK = /^\/(estudio|mi-estudio|invitacion\/[\w-]+|[\w-]+\/unirme)(\/[\w/-]*)?$/;
+
+/**
+ * Recuerda adónde iba la persona antes de entrar o registrarse: el maestro a su
+ * estudio y el alumno a la invitación. Sobrevive a confirmar el correo en otra pestaña.
+ */
+export const saveNext = (path: string | null | undefined) => {
+  if (!path || !NEXT_OK.test(path)) return;
+  try { localStorage.setItem(NEXT_KEY, JSON.stringify({ path, t: Date.now() })); } catch { /* noop */ }
+};
+
+export const readNext = (): string | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(NEXT_KEY) ?? 'null');
+    return v && Date.now() - v.t < NEXT_TTL && NEXT_OK.test(v.path) ? v.path : null;
+  } catch { return null; }
+};
+
+export const clearNext = () => { try { localStorage.removeItem(NEXT_KEY); } catch { /* noop */ } };
+
+/** Enlace del correo de confirmación; lleva el destino por si se abre en otro dispositivo. */
+export const authCallbackUrl = () => {
+  const next = readNext();
+  return `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}`;
+};
+
 const PENDING_KEY = 'acorde:pending-instrument';
 
 export const savePendingInstrument = (slug: string | null | undefined) => {
@@ -55,6 +83,9 @@ export const applyPendingInstrument = async (userId: string): Promise<Instrument
 };
 
 export const resolveDestination = async (userId: string): Promise<string> => {
+  const next = readNext();
+  if (next) return next;
+
   const { data: roles } = await supabase
     .from('user_roles')
     .select('role')
@@ -62,6 +93,10 @@ export const resolveDestination = async (userId: string): Promise<string> => {
   const list = (roles ?? []).map((r) => r.role);
   if (list.includes('admin')) return '/admin';
   if (list.includes('instructor')) return '/instructor';
+
+  // El maestro con estudio propio entra a su estudio.
+  const { data: studio } = await supabase.from('teacher_accounts').select('id').eq('owner_user_id', userId).maybeSingle();
+  if (studio) return '/estudio';
 
   // Sin membresía real (prueba/suscripción/estudio) el alumno NO entra al portal.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

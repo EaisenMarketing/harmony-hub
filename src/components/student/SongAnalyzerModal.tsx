@@ -3,7 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Music2, Loader2, Lock, Youtube, ListMusic, Layers, TrendingUp, FileDown, Save, Crown, ImageDown, Pencil, Check, X, Plus, Trash2, RotateCcw, Sparkles } from 'lucide-react';
+import { Music2, Loader2, Youtube, ListMusic, Layers, TrendingUp, FileDown, Save, Crown, ImageDown, Pencil, Check, X, Plus, Trash2, RotateCcw, Sparkles } from 'lucide-react';
+import { useHasProPlan } from '@/hooks/useMembership';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,11 +37,7 @@ interface SongAnalysis {
   similarSongs: string[];
 }
 
-interface SongAnalyzerModalProps {
-  userPlan: string;
-}
-
-export const SongAnalyzerModal = ({ userPlan }: SongAnalyzerModalProps) => {
+export const SongAnalyzerModal = () => {
   const [open, setOpen] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [loading, setLoading] = useState(false);
@@ -55,8 +52,7 @@ export const SongAnalyzerModal = ({ userPlan }: SongAnalyzerModalProps) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const hasAccess = ['standard', 'pro', 'production'].includes(userPlan);
-  const isPro = ['pro', 'production'].includes(userPlan);
+  const isPro = useHasProPlan();
 
   const extractVideoInfo = (url: string): string | null => {
     const patterns = [
@@ -331,34 +327,6 @@ export const SongAnalyzerModal = ({ userPlan }: SongAnalyzerModalProps) => {
       setSaving(false);
     }
   };
-
-  if (!hasAccess) {
-    return (
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button variant="outline" className="gap-2">
-            <Youtube className="w-4 h-4" />
-            Analizador de Canciones
-            <Lock className="w-3 h-3" />
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Lock className="w-5 h-5" />
-              Función Premium
-            </DialogTitle>
-          </DialogHeader>
-          <div className="text-center py-6">
-            <p className="text-muted-foreground mb-4">
-              El analizador de canciones con IA está disponible para suscripciones Standard y Pro.
-            </p>
-            <Button variant="premium">Actualizar Suscripción</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    );
-  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

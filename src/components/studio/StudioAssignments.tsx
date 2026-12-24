@@ -15,22 +15,14 @@ import {
   useStudioStudents,
   type TeacherAccount,
 } from '@/hooks/useTeacherStudio';
+import { HOMEWORK_TOOLS, dueAtFromInput, homeworkKindLabel, isMaterialKind } from '@/lib/homework';
+import { MaterialSelect, type Material } from './MaterialSelect';
 
 const STATUS: Record<string, { label: string; variant: 'default' | 'secondary' | 'outline' }> = {
   pending: { label: 'Pendiente', variant: 'secondary' },
   completed: { label: 'Completada', variant: 'default' },
   reviewed: { label: 'Revisada', variant: 'outline' },
 };
-
-const TOOLS = [
-  { key: '', label: 'Sin herramienta' },
-  { key: 'practice_coach', label: 'Coach de práctica IA' },
-  { key: 'ear_trainer', label: 'Entrenador de oído IA' },
-  { key: 'metronome', label: 'Metrónomo / Afinador' },
-  { key: 'chord_creator', label: 'Creador de acordes' },
-  { key: 'song_analyzer', label: 'Analizador de canciones' },
-  { key: 'practice_feedback', label: 'Feedback de práctica IA' },
-];
 
 export const StudioAssignments = ({ account }: { account: TeacherAccount }) => {
   const { data: assignments = [], isLoading } = useStudioAssignments(account.id);
@@ -40,6 +32,7 @@ export const StudioAssignments = ({ account }: { account: TeacherAccount }) => {
 
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ teacher_student_id: '', title: '', instructions: '', due_at: '', tool_key: '' });
+  const [material, setMaterial] = useState<Material | null>(null);
 
   const studentName = (id: string) => students.find((s) => s.id === id)?.full_name ?? 'Alumno';
 
@@ -54,11 +47,13 @@ export const StudioAssignments = ({ account }: { account: TeacherAccount }) => {
         teacher_student_id: form.teacher_student_id,
         title: form.title.trim(),
         instructions: form.instructions || null,
-        due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
-        tool_key: form.tool_key || null,
+        due_at: dueAtFromInput(form.due_at),
+        tool_key: material?.kind ?? (form.tool_key || null),
+        score_id: material?.id ?? null,
       });
       toast({ title: 'Tarea asignada' });
       setForm({ teacher_student_id: '', title: '', instructions: '', due_at: '', tool_key: '' });
+      setMaterial(null);
       setOpen(false);
     } catch (e) {
       toast({ title: 'No se pudo asignar', description: e instanceof Error ? e.message : '', variant: 'destructive' });
@@ -100,7 +95,7 @@ export const StudioAssignments = ({ account }: { account: TeacherAccount }) => {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground truncate">{a.title}</p>
-                    <p className="text-xs text-muted-foreground truncate">{studentName(a.teacher_student_id)}</p>
+                    <p className="text-xs text-muted-foreground truncate">{studentName(a.teacher_student_id)}{isMaterialKind(a.tool_key) && `, ${homeworkKindLabel(a.tool_key).toLowerCase()}`}</p>
                   </div>
                   <Badge variant={st.variant}>{st.label}</Badge>
                 </div>
@@ -181,19 +176,28 @@ export const StudioAssignments = ({ account }: { account: TeacherAccount }) => {
               <Textarea rows={3} value={form.instructions} onChange={(e) => setForm({ ...form, instructions: e.target.value })} />
             </div>
             <div className="space-y-1.5">
+              <Label htmlFor="tarea-material">Chart o partitura</Label>
+              <MaterialSelect
+                id="tarea-material"
+                value={material?.id ?? ''}
+                onChange={(m) => { setMaterial(m); if (m) setForm((f) => ({ ...f, title: f.title || m.title })); }}
+              />
+            </div>
+            {!material && <div className="space-y-1.5">
               <Label>Herramienta sugerida</Label>
               <select
                 className="w-full h-10 rounded-md bg-background border border-input px-3 text-sm"
                 value={form.tool_key}
                 onChange={(e) => setForm({ ...form, tool_key: e.target.value })}
               >
-                {TOOLS.map((t) => (
+                <option value="">Sin herramienta</option>
+                {HOMEWORK_TOOLS.map((t) => (
                   <option key={t.key} value={t.key}>
                     {t.label}
                   </option>
                 ))}
               </select>
-            </div>
+            </div>}
             <div className="space-y-1.5">
               <Label>Fecha límite</Label>
               <Input type="date" value={form.due_at} onChange={(e) => setForm({ ...form, due_at: e.target.value })} />

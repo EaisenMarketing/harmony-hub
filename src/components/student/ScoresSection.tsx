@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { ScoreEditor } from '@/components/score/ScoreEditor';
 import { ScoreThumbnail } from '@/components/score/ScoreThumbnail';
+import { SendHomework } from '@/components/studio/SendHomework';
 import { useDeleteScore, useMyScores } from '@/hooks/useScores';
 import { useUserInstrument } from '@/hooks/useUserInstrument';
 import { SCORE_INSTRUMENTS, beatsPerMeasure, newScore, type ScoreDoc, type ScoreInstrument } from '@/lib/score/model';
@@ -150,6 +151,7 @@ export const ScoresSection = () => {
                   </div>
                   <div className="flex gap-2 pt-2">
                     <Button size="sm" className="flex-1" onClick={() => setEditing(s)}>Abrir</Button>
+                    {s.id && <SendHomework compact material={{ id: s.id, kind: 'score', title: s.title }} />}
                     <Button
                       size="sm" variant="outline"
                       onClick={() => s.id && del.mutate(s.id)}

@@ -7,7 +7,7 @@ const navItems = [
   { label: 'Clases en Vivo', to: '/clases-en-vivo' },
   { label: 'Precios', to: '/precios' },
   { label: 'Maestros', to: '/maestros' },
-  { label: 'Para Maestros', to: '/maestros/planes' },
+  { label: 'Para maestros', to: '/maestros/planes' },
   { label: 'FAQ', to: '/preguntas-frecuentes' },
 ];
 
@@ -62,7 +62,7 @@ export function Header() {
             </Link>
             <Link to="/ser-maestro">
               <span className="inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white">
-                Ser Maestro
+                Ser instructor
               </span>
             </Link>
             <Link to="/precios">
@@ -103,7 +103,7 @@ export function Header() {
                   Acceso
                 </Link>
                 <Link to="/ser-maestro" onClick={() => setIsMobileMenuOpen(false)} className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-white/10 px-4 text-sm font-semibold text-white/80">
-                  Ser Maestro
+                  Ser instructor
                 </Link>
                 <Link to="/precios" onClick={() => setIsMobileMenuOpen(false)}>
                   <span className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-gradient-to-r from-indigo-600 to-emerald-500 px-4 text-sm font-semibold text-white">

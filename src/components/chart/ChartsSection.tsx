@@ -13,6 +13,7 @@ import { useUserInstrument } from '@/hooks/useUserInstrument';
 import { soundingKey, type ChartDoc, type ChartVersion } from '@/lib/chart/model';
 import { keyName } from '@/lib/chart/theory';
 import { cn } from '@/lib/utils';
+import { SendHomework } from '@/components/studio/SendHomework';
 import { ChartWorkspace } from './ChartWorkspace';
 
 const VERSIONS: { id: ChartVersion; name: string; text: string; icon: typeof ListMusic }[] = [
@@ -173,6 +174,7 @@ export const ChartsSection = () => {
                     </span>
                   </span>
                 </button>
+                <SendHomework compact material={{ id: c.id, kind: 'chart', title: c.doc.title || 'Chart sin título' }} />
                 <Button variant="ghost" size="icon" aria-label={`Eliminar ${c.doc.title}`} onClick={() => setToDelete(c)}><Trash2 className="w-4 h-4" /></Button>
               </li>
             ))}

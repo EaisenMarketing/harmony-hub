@@ -21,6 +21,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { Music, Lock } from 'lucide-react';
+import { clearNext } from '@/lib/auth-redirect';
 
 const StudioPanel = () => {
   const { user, loading } = useAuth();
@@ -30,8 +31,10 @@ const StudioPanel = () => {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    if (!loading && !user) navigate('/auth');
-  }, [user, loading, navigate]);
+    if (loading) return;
+    if (user) clearNext();
+    else navigate(`/auth?next=${encodeURIComponent(pathname)}`);
+  }, [user, loading, navigate, pathname]);
 
   if (loading || isLoading) {
     return (
@@ -60,7 +63,7 @@ const StudioPanel = () => {
           </p>
           <div className="flex flex-col sm:flex-row gap-2 justify-center">
             <Button asChild>
-              <Link to="/maestros/planes">Ver planes</Link>
+              <Link to="/maestros/planes#planes">Ver planes</Link>
             </Button>
             <Button variant="outline" asChild>
               <Link to="/estudio/configuracion">Elegir plan en configuración</Link>

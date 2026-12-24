@@ -20,10 +20,6 @@ export const TEACHER_PLANS: TeacherPlanInfo[] = [
     tagline: 'Para maestros que empiezan a digitalizar sus clases.',
     features: [
       'Hasta 10 alumnos activos',
-      'Tus propios cursos y lecciones ilimitadas',
-      'Enlace de invitación para tus alumnos',
-      'Herramientas de IA y práctica de Acorde Live',
-      'Tareas y seguimiento de avance',
     ],
   },
   {
@@ -34,9 +30,6 @@ export const TEACHER_PLANS: TeacherPlanInfo[] = [
     tagline: 'El favorito de maestros con agenda llena.',
     features: [
       'Hasta 40 alumnos activos',
-      'Todo lo del plan Starter',
-      'Panel de avance por alumno',
-      'Tareas con fecha límite y estado',
       'Soporte prioritario',
     ],
     highlight: true,
@@ -49,12 +42,18 @@ export const TEACHER_PLANS: TeacherPlanInfo[] = [
     tagline: 'Para escuelas y estudios con varios grupos.',
     features: [
       'Hasta 250 alumnos activos',
-      'Todo lo del plan Pro',
-      'Cursos organizados por nivel y grupo',
-      'Exportación de alumnos y avance',
+      'Soporte prioritario',
       'Acompañamiento en la puesta en marcha',
     ],
   },
+];
+
+/** Lo que incluyen todos los planes: solo cambia el número de alumnos. */
+export const TEACHER_PLAN_COMMON = [
+  'Cursos y lecciones ilimitadas',
+  'Clases en vivo, tareas y avance por alumno',
+  'Charts, partituras y toda la IA, para ti y tus alumnos',
+  'Página pública e invitaciones con enlace',
 ];
 
 export const TEACHER_PLAN_MAP: Record<TeacherPlanId, TeacherPlanInfo> =

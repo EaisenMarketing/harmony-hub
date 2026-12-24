@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -17,8 +17,10 @@ import {
   useRegisterToStudioClass,
   type StudioLiveClass,
 } from '@/hooks/useTeacherStudio';
+import { StudentHomework } from '@/components/studio/StudentHomework';
 import { StudioClassRoom } from '@/components/studio/StudioClassRoom';
 import { Seo } from '@/lib/seo';
+import { clearNext } from '@/lib/auth-redirect';
 
 const MyStudioPage = () => {
   const { user, loading } = useAuth();
@@ -30,6 +32,8 @@ const MyStudioPage = () => {
   const { data: registrations = [] } = useMyClassRegistrations();
   const register = useRegisterToStudioClass();
   const [room, setRoom] = useState<StudioLiveClass | null>(null);
+
+  useEffect(() => { if (user) clearNext(); }, [user]);
 
   if (loading || isLoading) {
     return (
@@ -90,6 +94,7 @@ const MyStudioPage = () => {
           </Button>
         </Card>
 
+        <StudentHomework />
 
         <section className="space-y-3">
           <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">

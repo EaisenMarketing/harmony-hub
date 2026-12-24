@@ -1,9 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import type { Tables } from '@/integrations/supabase/types';
+import type { Tables, TablesInsert } from '@/integrations/supabase/types';
 import type { TeacherPlanId } from '@/lib/teacher-plans';
 import { TEACHER_PLAN_MAP } from '@/lib/teacher-plans';
+import { isChartDoc, type ChartDoc } from '@/lib/chart/model';
+import type { ScoreDoc } from '@/lib/score/model';
+import { toDoc, type ScoreRow } from '@/hooks/useScores';
 
 export type TeacherAccount = Tables<'teacher_accounts'>;
 export type StudioStudent = Tables<'teacher_students'>;
@@ -64,7 +67,9 @@ export const useCreateTeacherAccount = () => {
       if (error) throw error;
       return data as TeacherAccount;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['teacher-account'] }),
+    onSuccess: () => {
+      for (const key of ['teacher-account', 'entitlement', 'user-instrument']) qc.invalidateQueries({ queryKey: [key] });
+    },
   });
 };
 
@@ -285,6 +290,18 @@ export const useSaveStudioAssignment = () => {
   });
 };
 
+/** Manda la misma tarea a uno o varios alumnos. */
+export const useSendHomework = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (rows: TablesInsert<'teacher_assignments'>[]) => {
+      const { error } = await supabase.from('teacher_assignments').insert(rows);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['studio-assignments'] }),
+  });
+};
+
 export const useDeleteStudioAssignment = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -460,6 +477,35 @@ export const useMyStudioAssignments = () => {
   });
 };
 
+/** Una tarea con el chart o la partitura que lleva. */
+export const useHomework = (id?: string) => {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['my-studio-assignments', 'detail', id, user?.id],
+    enabled: !!id && !!user?.id,
+    queryFn: async () => {
+      const { data: task, error } = await supabase.from('teacher_assignments').select('*').eq('id', id!).maybeSingle();
+      if (error) throw error;
+      if (!task) return null;
+      let chart: ChartDoc | null = null;
+      let score: ScoreDoc | null = null;
+      let instrument: string | null = null;
+      if (task.score_id) {
+        const [material, student] = await Promise.all([
+          supabase.from('scores').select('*').eq('id', task.score_id).maybeSingle(),
+          supabase.from('teacher_students').select('instrument').eq('id', task.teacher_student_id).maybeSingle(),
+        ]);
+        if (material.error) throw material.error;
+        instrument = student.data?.instrument ?? null;
+        const row = material.data as unknown as (ScoreRow & { content: { chart?: unknown } }) | null;
+        if (row && isChartDoc(row.content?.chart)) chart = row.content.chart;
+        else if (row) score = toDoc(row);
+      }
+      return { task: task as StudioAssignment, chart, score, instrument };
+    },
+  });
+};
+
 export const useUpdateMyAssignment = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -496,7 +542,7 @@ export const useClaimStudioInvite = () => {
       };
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['my-studio-membership'] });
+      for (const key of ['my-studio-membership', 'entitlement', 'user-instrument']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 };

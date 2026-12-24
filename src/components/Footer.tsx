@@ -9,13 +9,13 @@ const footerLinks = {
     { label: 'Clases en Vivo', to: '/clases-en-vivo' },
     { label: 'Precios', to: '/precios' },
     { label: 'Maestros', to: '/maestros' },
-    { label: 'Software para maestros', to: '/maestros/planes' },
+    { label: 'Para maestros', to: '/maestros/planes' },
   ],
   support: [
     { label: 'Preguntas frecuentes', to: '/preguntas-frecuentes' },
     { label: 'Contacto', to: '/contacto' },
     { label: 'Soporte', to: '/soporte' },
-    { label: 'Ser Maestro', to: '/ser-maestro' },
+    { label: 'Ser instructor', to: '/ser-maestro' },
     { label: 'Nosotros', to: '/nosotros' },
   ],
   legal: [
@@ -25,12 +25,12 @@ const footerLinks = {
   ],
 };
 
-export function Footer() {
+export function Footer({ cta = true }: { cta?: boolean }) {
   return (
     <footer className="bg-premium-dark text-white pt-20 pb-8">
       <div className="container mx-auto px-4">
         {/* CTA Section */}
-        <div className="relative rounded-2xl bg-gradient-to-r from-indigo-600/20 to-emerald-500/20 border border-white/10 p-8 md:p-12 mb-16 overflow-hidden">
+        {cta && <div className="relative rounded-2xl bg-gradient-to-r from-indigo-600/20 to-emerald-500/20 border border-white/10 p-8 md:p-12 mb-16 overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-indigo-600/10 to-emerald-500/10" />
           <div className="relative flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
@@ -47,7 +47,7 @@ export function Footer() {
               </Button>
             </Link>
           </div>
-        </div>
+        </div>}
 
         {/* Main Footer Content */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-16">

@@ -33,7 +33,8 @@ export const StaffPad = ({
   const width = 640;
 
   const bottomRef = cfg.clef === 'bass' ? 'g/2' : 'e/4';
-  const refStep = diatonicStep(bottomRef);
+  // Guitarra y bajo suenan una octava por debajo de lo escrito.
+  const refStep = diatonicStep(bottomRef) - (cfg.tuning ? 7 : 0);
   const bottomY = topY + gap * 4;
 
   const steps = useMemo(() => {
